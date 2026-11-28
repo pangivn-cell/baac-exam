@@ -563,9 +563,9 @@ function renderSide(){
     const adm=typeof isReviewerMe==='function'&&isReviewerMe();
     const canSide=s.doc?(adm||!(DOCS.find(x=>x.id===s.doc)||{}).central):adm;
     const acts=s.id!=='specall'&&canSide?`<span class="seditx" role="button" tabindex="0" data-srenameside="${esc(s.id)}" title="แก้ไขชื่อวิชา" aria-label="แก้ไขชื่อวิชา ${esc(s.name)}">✏️</span><span class="sdelx" role="button" tabindex="0" data-sdelside="${esc(s.id)}" title="ลบวิชานี้และข้อมูลทั้งหมด" aria-label="ลบวิชา ${esc(s.name)}">🗑</span>`:'';
-    return `<button class="subj" data-s="${s.id}"${s.child?' style="padding-left:22px;font-size:.93em"':''} aria-current="${VIEW==='practice'&&s.id===P.subject}" title="${esc(s.name)}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(s.name)}</span>${aiTag(s)}${acts}</button>`;
+    return `<button class="subj" data-s="${s.id}" aria-current="${VIEW==='practice'&&(s.id===P.subject||(SUBJ.find(x=>x.id===P.subject)||{}).child===s.id)}" title="${esc(s.name)}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(s.name)}</span>${aiTag(s)}${acts}</button>`;
   };
-  const gen=SUBJ.filter(s=>s.group==='gen'),spec=SUBJ.filter(s=>s.group==='spec');
+  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec');
   const grp=(g,label,list,extra)=>`<div class="sgrp"><button class="ghead" data-g="${g}" aria-expanded="${!!SIDE_OPEN[g]}"><span class="gl">${label}</span><span class="gc">${list.length}</span><span class="caret" aria-hidden="true">▾</span></button>
     <div class="gbody" ${SIDE_OPEN[g]?'':'hidden'}>${extra||''}<div class="slist">${list.map(x=>btn(x,g==='spec')).join('')}</div>${g==='spec'?'<p class="src ddnone" hidden>ไม่พบหัวข้อที่ค้นหา</p>':''}</div></div>`;
   document.getElementById('subjects').innerHTML=grp('gen','ความรู้ความสามารถทั่วไป',gen)+grp('spec',SPEC_LABEL,spec,`<input class="tx" type="search" id="ddq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" autocomplete="off" aria-label="ค้นหาหัวข้อ${SPEC_LABEL}">`);
@@ -579,8 +579,17 @@ function renderSide(){
   document.getElementById('count').value=String(P.count);
   document.getElementById('mode-now').setAttribute('aria-pressed',P.mode==='now');
   document.getElementById('mode-end').setAttribute('aria-pressed',P.mode==='end');
-  if(VIEW!=='practice')return;
-  const s=subj();document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:s.name;document.getElementById('desc').textContent=`${s.ai&&!/AI/.test(subjDesc(s))?'ใช้ AI สร้างโจทย์ · ':''}${subjDesc(s)} · ระดับรวม ${myLevel()}`;
+  if(VIEW!=='practice'){const b=document.getElementById('subparts');if(b)b.remove();return}
+  const s=subj();document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:s.child?(SUBJ.find(x=>x.id===s.child)||{}).name||s.name:s.name;
+  /* วิชาที่มีบทย่อย (ภาษาอังกฤษ): ปุ่มเลือกบทใต้ชื่อวิชา · "ทุกบท" = วิชาหลัก */
+  const root=s.child?SUBJ.find(x=>x.id===s.child):s,kids=root?SUBJ.filter(x=>x.child===root.id):[];
+  let bar=document.getElementById('subparts');
+  if(!kids.length){if(bar)bar.remove()}else{
+    if(!bar){bar=document.createElement('div');bar.id='subparts';bar.className='seg';bar.setAttribute('role','group');bar.setAttribute('aria-label','เลือกบท');bar.style.cssText='margin-top:8px;display:flex;flex-wrap:wrap;gap:4px';document.getElementById('desc').after(bar)}
+    const lab=x=>x.name.replace(/^.*·\s*/,'');
+    bar.innerHTML=[root,...kids].map(x=>`<button type="button" data-part="${x.id}" aria-pressed="${x.id===s.id}">${esc(x===root?'ทุกบท (ผสม)':lab(x))}</button>`).join('');
+    bar.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{if(P.subject===b.dataset.part)return;P.subject=b.dataset.part;save();renderSide();start(true)});
+  }document.getElementById('desc').textContent=`${s.ai&&!/AI/.test(subjDesc(s))?'ใช้ AI สร้างโจทย์ · ':''}${subjDesc(s)} · ระดับรวม ${myLevel()}`;
 }
 function render(){
   if(VIEW!=='practice')return;
@@ -726,7 +735,7 @@ function setView(v){
   if(v!=='mock'){document.getElementById('tbar').hidden=true;document.querySelector('.app').classList.remove('exam')}
   if(v==='practice')render();else if(v==='mock')renderMock();else if(v==='kb')renderKB();else if(v==='review')renderReview();else if(v==='study')renderStudy();else if(v==='dev')renderDev();else if(v==='video')renderVideo();else if(v==='rank')renderRank();else if(v==='home')renderHome();else if(v==='welcome')renderWelcome();else if(v==='aiset')renderAISetView();else if(v==='qgen')renderQGen();else renderHist();
 }
-const head=(t,d)=>{document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d||''};
+const head=(t,d)=>{const sp=document.getElementById('subparts');if(sp)sp.remove();document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d||''};
 /* หน้า ตั้งค่า AI: ย้ายจากแถบเมนูซ้ายมาเป็นหน้าปกติ เพราะตัวเลือกเยอะ */
 function renderAISetView(){
   if(VIEW!=='aiset')return;

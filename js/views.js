@@ -120,7 +120,7 @@ function renderHome(){
   if(VIEW!=='home')return;
   const last=SUBJ.find(s=>s.id===P.subject),li=levelInfo(P.pass),pct=Math.max(0,Math.min(100,((P.pass||0)-li.from)/Math.max(1,li.to-li.from)*100));
   head(ME?`สวัสดี ${ME.name}`:'หน้าแรก',ME?'พร้อมฝึกต่อวันนี้หรือยัง เลือกได้เลยด้านล่าง':'เลือกสิ่งที่อยากทำ');
-  const el=document.getElementById('sheet'),gen=SUBJ.filter(s=>s.group==='gen'),spec=SUBJ.filter(s=>s.group==='spec');
+  const el=document.getElementById('sheet'),gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec');
   const H=typeof HIST!=='undefined'?HIST:[],rec=H.slice(-10),avg=rec.length?rec.reduce((a,h)=>a+(h.pct||0),0)/rec.length:null;
   const mock=H.filter(h=>h.kind==='mock').pop(),day=new Date().toDateString(),today=H.filter(h=>new Date(h.at).toDateString()===day).length;
   const days=new Set(H.map(h=>new Date(h.at).toDateString()));let streak=0;for(const d=new Date();days.has(d.toDateString());d.setDate(d.getDate()-1))streak++;

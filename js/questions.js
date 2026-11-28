@@ -213,7 +213,13 @@ function tidyQ(q){
 /* ข้ออ่านจับใจความที่บทความหาย: โจทย์อ้างถึงบทความ/ประกาศ/จดหมาย แต่ในโจทย์ไม่มีตัวบทความ ไม่มีรูป ไม่มีตาราง (ดึงไฟล์มาแค่ข้อแรกของชุดที่มีบทความ)
    ตอบไม่ได้ ไม่เอามาออกข้อสอบ · ข้อที่มีบทความจริงจะยาวเกิน 220 ตัวอักษรเสมอ */
 const PSG_REF=/according to the (passage|announcement|text|notice|letter|e-?mail|advertisement|article|story|extract|memo|message|report)|(in|of) (this|the) (passage|text|announcement|letter|e-?mail|article|advertisement)|the (passage|writer|author|announcement|letter|advertisement) (says|states|mentions|suggests|implies|is about)|(this|the) (passage|letter|announcement|article) (is|was|mainly)|best title|main idea of|(first|second|third|fourth|fifth|last) paragraph|in (line|paragraph) \d|จากบทความ|ตามบทความ|จากข้อความข้างต้น|บทความนี้|จากเรื่องที่อ่าน/i;
-const noPassage=q=>{if(!q)return false;const s=String(q.stem||'');return PSG_REF.test(s)&&s.length<220&&!/\[รูป /.test(s)&&!q.viz&&!q.fig&&!q.svg};
+/* เติมคำในบทสนทนา/บทความที่มีช่องเลขข้อ (____5____ หรือ (5) ____) แต่โจทย์มีแค่บรรทัดเดียว ไม่มีบทสนทนารอบข้าง = ตัวเลือกไหนก็เติมได้ ตอบไม่ได้
+   มีบรรทัดผู้พูด 2 บรรทัดขึ้นไป หรือมีช่องเลขอื่นในโจทย์ด้วย = มีบทสนทนาครบ ใช้ได้ */
+const NUM_GAP=/_{2,}\s*\(?\s*\d{1,2}\s*\)?\s*_{2,}|\(\s*\d{1,2}\s*\)\s*_{3,}|_{3,}\s*\(\s*\d{1,2}\s*\)|\.{4,}\s*\(?\s*\d{1,2}\s*\)?\s*\.{4,}/g;
+const orphanGap=q=>{if(!q)return false;const s=String(q.stem||'');if((s.match(NUM_GAP)||[]).length!==1)return false;
+  const spk=(s.match(/(^|\n)\s*[A-Z][A-Za-z.]{0,15}\s*:/g)||[]).length,sent=s.replace(NUM_GAP,' ').split(/[.?!]\s+|\n/).filter(x=>x.trim().length>12).length;
+  return spk<2&&sent<3&&s.length<260};
+const noPassage=q=>{if(!q)return false;const s=String(q.stem||'');if(orphanGap(q))return true;return PSG_REF.test(s)&&s.length<220&&!/\[รูป /.test(s)&&!q.viz&&!q.fig&&!q.svg};
 /* เทียบโดยตัดป้าย ก./ข. ออกก่อน: ตัวเลือกที่ต่างกันแค่ป้าย (ข้อความเหมือนกันทุกตัว) คือข้อที่อ่านไฟล์พลาด */
 const dupChoices=c=>{const q=c.q||{},ch=(q.choices||[]).map(x=>String(x).replace(CH_LBL,'').trim().toLowerCase());return !spotDiff({...q,choices:ch})&&new Set(ch).size<ch.length};
 function bankFor(s,all){const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s);return b.filter(c=>ids.has(c.docId)||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
@@ -353,7 +359,7 @@ function retryItems(s,k){
     /* ข้อที่เคยตอบผิดเก็บไว้เป็นฉบับเก่า: ใช้การ์ดฉบับล่าสุดถ้าถูกแก้แล้ว (รูป/เฉลยใหม่) และข้ามข้อที่ใช้ไม่ได้แล้ว (ถูกลบ/รูปหาย/ตัวเลือกหาย) */
     .map(e=>{const q={...JSON.parse(JSON.stringify(e.q)),retry:true,sub:e.q.sub||s.id,subName:e.q.subName||s.name};const n=typeof freshQ==='function'?freshQ(q,s):q;if(n!==q)n.retry=true;return n})
     .filter(q=>{const c=q.card&&CARDS.find(x=>x.id===q.card);
-      return !(c&&c.broken)&&!placeholderQ(q)&&!figMissing(q)&&!(q.fig&&!figOK(q.fig))&&!lostChoices({q})})
+      return !(c&&c.broken)&&!placeholderQ(q)&&!(orphanGap(q)&&!q.fig)&&!figMissing(q)&&!(q.fig&&!figOK(q.fig))&&!lostChoices({q})})
     .slice(0,k);
 }
 /* ตัดข้อที่ตอบถูกแล้ว และข้อซ้ำกันในชุดเดียวกัน */

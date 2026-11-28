@@ -895,6 +895,7 @@ function extractPrompt(doc,win,figs,keyText,fill,noSolve){
 กติกา:
 ${VIZ_RULE}
 - 1 รายการ = 1 ข้อ stem คือโจทย์ตามต้นฉบับ แก้ได้เฉพาะคำที่อ่านเพี้ยนจากไฟล์ ถ้าโจทย์ต้องอ่านข้อความหรือตารางร่วม ให้ใส่ข้อความนั้นใน stem ด้วย
+- บทสนทนาหรือบทความเติมคำที่มีหลายช่องเลขข้อ (เช่น ____5____): stem ของทุกข้อต้องมีบทสนทนา/บทความเต็มทุกบรรทัด ให้ช่องของข้อนั้นเป็น ____ และช่องอื่นคงเลขไว้ เช่น (4) (6) ห้ามใส่แค่บรรทัดที่มีช่อง เพราะบรรทัดเดียวตอบไม่ได้
 - choices คือตัวเลือกตามลำดับเดิม ไม่ต้องใส่ ก ข ค ง หรือ 1 2 3 4 นำหน้า ถ้าตัวเลือกเป็นรูปที่อยู่ในภาพ ให้ใส่ป้ายตามที่เห็นในรูป เช่น "ก" "ข" "ค" "ง"
 - answer คือลำดับตัวเลือกที่ถูก เริ่มจาก 0 ถ้าเอกสารมีเฉลย (ในช่วงนี้หรือในส่วนเฉลยที่แนบ) ให้ใช้เฉลยนั้น และ answerSource เป็น "เอกสาร"
   ${noSolve?'ถ้าเอกสารไม่มีเฉลยของข้อนั้น ให้ answer เป็น -1 และ answerSource เป็น "" ห้ามแก้โจทย์หรือเดาคำตอบเอง (ระบบจะให้ AI อีกตัวทำเฉลยภายหลัง)':'ถ้าไม่มีเฉลย ให้แก้โจทย์เองอย่างรอบคอบทีละขั้น แล้ว answerSource เป็น "AI" ถ้าไม่แน่ใจจริงๆ ให้ answer เป็น -1'}
@@ -953,6 +954,41 @@ ${g.map((c,i)=>`ข้อ ${i}: ${c.q.stem}\n${c.q.choices.map((t,j)=>`  ${j}) $
   /* ข้อที่คลาวด์ตอบว่าไม่มั่นใจถูกล้างเป็น ไม่มีเฉลย แล้ว · ข้อที่ยังค้าง (คำตอบไม่มีข้อนั้น) ลองใหม่รอบหน้า */
   doc.needSolve=CARDS.some(c=>c.docId===doc.id&&c.byLocal&&c.ansSrc!=='doc'&&c.type==='q');
   return done;
+}
+/* ข้อเติมคำในบทสนทนาที่ดึงมาแค่บรรทัดเดียว (orphanGap): ให้ AI คลาวด์เอาบทสนทนาเต็มจากหน้าเอกสารมาใส่ในโจทย์
+   ทำครั้งเดียวต่อข้อ (c.gapTried) · ซ่อมไม่ได้ก็ยังถูกกันออกจากชุดข้อสอบเหมือนเดิม */
+async function fixOrphanGaps(doc){
+  if(!activeAI()||typeof orphanGap!=='function')return 0;
+  const todo=CARDS.filter(c=>c.docId===doc.id&&c.type==='q'&&c.q&&!c.gapTried&&orphanGap(c.q));if(!todo.length)return 0;
+  const pageOf=n=>(doc.pages||[]).find(x=>x.n===+n);
+  const byPage=new Map();for(const c of todo){const pg=pageOf(c.page);if(!pg||!pg.text)continue;const k=+c.page;if(!byPage.has(k))byPage.set(k,[]);byPage.get(k).push(c)}
+  let fixed=0;
+  for(const [n,g] of byPage){
+    if(doc.deleted)break;
+    const txt=[pageOf(n-1),pageOf(n),pageOf(n+1)].filter(Boolean).map(p=>p.text).join('\n').slice(0,6000);
+    setProg(doc,`AI กำลังเติมบทสนทนาเต็มให้ข้อเติมคำ ${fixed+g.length} จาก ${todo.length} ข้อ`);
+    const text=`ข้อสอบต่อไปนี้เป็นข้อเติมคำในบทสนทนา/บทความที่มีหลายช่อง แต่โจทย์ถูกดึงมาแค่บรรทัดเดียว ทำให้ตอบไม่ได้
+หาบทสนทนา/บทความต้นฉบับของแต่ละข้อจากเนื้อหาเอกสาร แล้วเขียนโจทย์ใหม่ที่มีบทสนทนา/บทความเต็มทุกบรรทัด
+- ช่องของข้อนั้นเป็น ____ (ขีดล่าง 4 ตัว) ช่องอื่นคงเลขไว้ในวงเล็บ เช่น (4) ห้ามเติมคำตอบของช่องอื่น
+- คัดลอกตามต้นฉบับ ห้ามแต่งเพิ่ม ขึ้นบรรทัดใหม่ทุกผู้พูด ห้ามใส่ตัวเลือกในโจทย์
+- ถ้าหาบทสนทนาของข้อนั้นในเนื้อหาไม่เจอ ให้ stem เป็น ""
+เนื้อหาเอกสาร:
+${txt}
+
+${g.map((c,i)=>`ข้อ ${i} (เลขข้อในเอกสาร ${c.no||'-'}): ${c.q.stem}\nตัวเลือก: ${c.q.choices.join(' | ')}`).join('\n\n')}
+ตอบเป็น JSON เท่านั้น: {"items":[{"i":0,"stem":"บทสนทนาเต็ม"}]}`;
+    let r=null;try{r=await aiJSON(text)}catch(e){if(e&&/quota|credit|429/.test(String(e.code||e.message||'')))break;continue}
+    const changed=[];
+    for(const it of (r&&Array.isArray(r.items)?r.items:[])){
+      const c=g[+it.i];if(!c)continue;const s=String(it.stem||'').trim();
+      const ok=s.length>c.q.stem.length+20&&/_{3,}/.test(s)&&!orphanGap({stem:s});
+      if(ok){c.q={...c.q,stem:s};c.title=s.slice(0,90);c.fixedAt=c.editedAt=Date.now();c.fact=`${s}\nตัวเลือก: ${c.q.choices.join(' | ')}${c.q.answer>=0?`\nตอบ: ${c.q.choices[c.q.answer]}`:''}`;fixed++}
+      c.gapTried=Date.now();changed.push(c);
+    }
+    if(changed.length)await saveCards(changed);
+  }
+  if(fixed&&typeof syncQueue==='function')syncQueue(doc,{cards:true});
+  doc.prog='';return fixed;
 }
 async function extractDoc(doc){
   if(!doc.digDone)doc.win=winOf(doc,true);
@@ -1580,6 +1616,11 @@ async function autoRetry(){
       catch(e){d.warn=`รอ AI คลาวด์ทำเฉลยข้อที่เอกสารไม่มีเฉลย (${errCopy(e&&e.code,'ทำเฉลย')}) ระบบจะลองใหม่เอง`;await saveDoc(d)}
       finally{d.prog=''}
     }
+    /* ข้อเติมคำในบทสนทนาที่ขาดบทสนทนา: ซ่อมรอบละไม่เกิน 2 ไฟล์ */
+    if(!qOut&&activeAI()&&typeof orphanGap==='function'){let k=0;
+      for(const d of mine){if(k>=2)break;if(d.stage!=='ready'||busy(d)||!(d.pages||[]).length)continue;
+        if(!CARDS.some(c=>c.docId===d.id&&c.type==='q'&&c.q&&!c.gapTried&&orphanGap(c.q)))continue;k++;
+        try{const n=await fixOrphanGaps(d);if(n){toast(`เติมบทสนทนาเต็มให้ข้อเติมคำแล้ว ${n} ข้อ (${d.name})`);if(d.subStatus==="approved"&&ME&&!d.noShare)submitDoc(d,{auto:true})}}catch(e){console.warn('fixOrphanGaps',e)}finally{d.prog=''}}}
     if(!ME)return;
     for(const d of mine){
       if(d.stage!=='ready'||busy(d))continue;

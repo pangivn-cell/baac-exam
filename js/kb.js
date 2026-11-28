@@ -1056,7 +1056,7 @@ ${ch.map((p,j)=>`คู่ ${j}:\nเดิม (${cardCite(p.o)}): ${p.o.fact}\n
 const radio=(name,val,cur,label,sub)=>`<label class="rad"><input type="radio" name="${name}" value="${val}"${val===cur?' checked':''}><span><b>${label}</b>${sub?`<span class="src">${sub}</span>`:''}</span></label>`;
 function subjPickHTML(cur){
   const opt=s=>`<option value="${esc(s.name)}"${s.name===cur?' selected':''}>${esc(s.name)}</option>`;
-  const gen=SUBJ.filter(s=>s.group==='gen'),spec=SUBJ.filter(s=>s.group==='spec'&&s.id!=='specall');
+  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'&&s.id!=='specall');
   return `<fieldset class="ufs"><legend>รายวิชาของไฟล์นี้</legend>
     <select id="usub" style="width:100%" onchange="document.getElementById('unewsubw').hidden=this.value!=='__new'">
       <option value="">ให้ AI จัดหัวข้อเอง (ไฟล์มีหลายเรื่อง)</option>

@@ -222,7 +222,9 @@ const orphanGap=q=>{if(!q)return false;const s=String(q.stem||'');if((s.match(NU
 const noPassage=q=>{if(!q)return false;const s=String(q.stem||'');if(orphanGap(q))return true;return PSG_REF.test(s)&&s.length<220&&!/\[รูป /.test(s)&&!q.viz&&!q.fig&&!q.svg};
 /* เทียบโดยตัดป้าย ก./ข. ออกก่อน: ตัวเลือกที่ต่างกันแค่ป้าย (ข้อความเหมือนกันทุกตัว) คือข้อที่อ่านไฟล์พลาด */
 const dupChoices=c=>{const q=c.q||{},ch=(q.choices||[]).map(x=>String(x).replace(CH_LBL,'').trim().toLowerCase());return !spotDiff({...q,choices:ch})&&new Set(ch).size<ch.length};
-function bankFor(s,all){const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s);return b.filter(c=>ids.has(c.docId)||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
+/* วิชาภาษาอังกฤษและเมนูแยกส่วน (บทสนทนา/ไวยากรณ์/ศัพท์/อ่าน) · เมนูแยกส่วนใช้คลังของวิชาภาษาอังกฤษ เฉพาะข้อของส่วนนั้น */
+const isEngS=s=>!!s&&(s.id==='eng'||s.child==='eng');
+function bankFor(s,all){if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s);return b.filter(c=>ids.has(c.docId)||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
 /* คลังที่แบ่งระดับไว้ (นับอายุ นับขาสัตว์ บวกเลข): หยิบเฉพาะข้อระดับเดียวกับที่ตัวสร้างโจทย์ใช้ ข้อที่ไม่มีระดับใช้ได้ทุกระดับ */
 const atLevel=(pool,level)=>{if(!level)return pool;const t=new Set(tierMix(level,99).map(x=>x.t));return pool.filter(c=>!c.level||t.has(c.level))};
 /* ---------- ภาษาอังกฤษ 4 ส่วน (แบบข้อสอบ ธ.ก.ส./ก.พ.): Conversation · Structure/Grammar · Vocabulary · Reading ----------
@@ -261,12 +263,12 @@ function bankQ(c,s){
   const q=withCard({kind:'mc',stem:c.q.stem,choices:lf?lf.choices:c.q.choices.slice(),...(lf?{keepOrder:true}:{}),answer:c.q.answer,steps:(c.q.steps||[]).map(t=>[t,'']),card:c.id,
     fig:lf?lf.stemFig:(c.figs||[]).filter(id=>!junkFig(id))[0]||'',viz:c.q.viz||null,orig:true,calc:!!c.calc,topic:c.topic,sub:s.id,subName:s.name},null);
   if(lf)q.fig=lf.stemFig;   /* รูปตัวเลือกแสดงในปุ่มแล้ว ไม่ซ้ำเหนือโจทย์ */
-  q.ansAI=c.ansSrc==='AI';if(c.fixedAt)q.fixedAt=c.fixedAt;if(s.id==='eng')engTag(q);return q;
+  q.ansAI=c.ansSrc==='AI';if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);return q;
 }
 /* without AI: questions straight from the bank (+ the local generator for subjects that have one) */
 function offlineItems(s,level,n){
   const pool=atLevel(bankFor(s),level),k=s.ai?Math.min(n,pool.length):Math.min(pool.length,Math.round(n*(s.bankShare!=null?s.bankShare:.4)));   /* bankShare = สัดส่วนข้อจากคลังต่อชุด (ที่เหลือจากตัวสร้าง) */
-  const q=(s.id==='eng'?engPick:pickBank)(pool,k).map(c=>bankQ(c,s));
+  const q=(isEngS(s)?engPick:pickBank)(pool,k).map(c=>bankQ(c,s));
   return (typeof fixAll==='function'?fixAll:x=>x)(shuffle([...q,...(s.ai?[]:localItems(s,level,n-q.length))]));
 }
 /* a few real questions of the same kind, so newly generated ones copy their style and difficulty */
@@ -464,12 +466,12 @@ async function makeItems0(s,level,n,o={}){
   if(s.psc)return pscItems(s,level,n,o);
   const pool=atLevel(bankFor(s),level);
   if(!activeAI()||calcSubj(s))return offlineItems(s,level,n);
-  const orig=(s.id==='eng'?engPick:pickBank)(pool,Math.min(pool.length,Math.ceil(n*(s.figOnly&&!LOCAL[s.id]?1:.5)))).map(c=>bankQ(c,s));
+  const orig=(isEngS(s)?engPick:pickBank)(pool,Math.min(pool.length,Math.ceil(n*(s.figOnly&&!LOCAL[s.id]?1:.5)))).map(c=>bankQ(c,s));
   if(orig.length>=n)return shuffle(orig);
   /* fast = เริ่มชุด (practice.js start / สอบจริงช่วงแรก): ค้นในคลังก่อน (ข้อสอบจริงจากเอกสาร + คลังโจทย์กลาง) ได้เท่าไรเริ่มทำได้เลย
      ที่เหลือ loadMore / fillSet ให้ AI สร้างต่อเบื้องหลัง · คลังไม่มีเลย: ให้ AI สร้างแค่ 2 ข้อแรก (จากบัตรความรู้ในคลังก่อน ถ้ามี) */
   if(o.fast){
-    const lib=(s.id==='eng'?engPick:pickBank)(pool,Math.min(pool.length,n)).map(c=>bankQ(c,s)),seen=new Set(lib.map(qKey));
+    const lib=(isEngS(s)?engPick:pickBank)(pool,Math.min(pool.length,n)).map(c=>bankQ(c,s)),seen=new Set(lib.map(qKey));
     if(lib.length<n&&typeof poolTake==='function'){try{for(const q of await poolTake(s,level,n-lib.length))if(!seen.has(qKey(q))){seen.add(qKey(q));lib.push(q)}}catch(e){}}
     if(lib.length||o.libOnly)return shuffle(lib.slice(0,n));
     n=Math.min(n,2);
@@ -492,7 +494,7 @@ async function makeNew0(s,level,n,o,pool){
   const weak=o.weak||[],doc=s.doc?DOCS.find(d=>d.id===s.doc):null;let act=activeCards();DOC_OFF=Math.floor(Math.random()*1000);
   /* เอกสารที่เพิ่งดึงมาจากอีกเครื่อง: โหลดบัตรความรู้/ข้อความหน้าให้ครบก่อนสร้างโจทย์ */
   if(doc&&typeof syncHydrate==='function'){try{await syncHydrate(doc,{cards:true})}catch(e){}act=activeCards()}
-  const tag=q=>{const t=withCard({...q,sub:s.id,subName:s.name,gen:'ai'},doc);return s.id==='eng'?engTag(t):t},run=(pf,k,off=0)=>genAIChunks(async(k2,b)=>addEx(await pf(k2,b),pool),k,{signal:o.signal,onProg:d=>o.onProg&&o.onProg(off+d)});
+  const tag=q=>{const t=withCard({...q,sub:s.id,subName:s.name,gen:'ai'},doc);return isEngS(s)?engTag(t):t},run=(pf,k,off=0)=>genAIChunks(async(k2,b)=>addEx(await pf(k2,b),pool),k,{signal:o.signal,onProg:d=>o.onProg&&o.onProg(off+d)});
   if(s.figOnly&&!LOCAL[s.id]&&!figCards().some(c=>inSubj(c,s.name))){if(pool.length)return[];throw{code:'need_figs'}}
   if(s.doc&&doc&&doc.kind==='exam'&&!act.some(c=>subjDocIds(s).has(c.docId)||inSubj(c,s.name)))return (await run(k=>genPrompt({name:doc.name,desc:'ข้อสอบแนวเดียวกับตัวอย่าง'},level,k),n)).map(tag);
   if(s.doc){

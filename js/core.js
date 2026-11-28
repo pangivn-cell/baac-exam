@@ -14,6 +14,10 @@ const SUBJ_BASE=[
  {id:'logic',name:'เงื่อนไขภาษา',desc:'ให้ข้อความเงื่อนไข 2–3 ข้อ แล้วเลือกข้อสรุปที่ถูกต้อง',ai:false},
  {id:'thai',name:'ภาษาไทย',desc:'การเข้าใจภาษา การใช้ภาษา เรียงประโยค และคำผิด · โจทย์สร้างโดย AI',ai:true},
  {id:'eng',name:'ภาษาอังกฤษ',desc:'4 ส่วนแบบข้อสอบจริง: Conversation บทสนทนา · Structure/Grammar โครงสร้างและไวยากรณ์ · Vocabulary คำศัพท์ · Reading การอ่านจับใจความ · ระบบสร้างโจทย์เอง เฉลยภาษาไทยพร้อมเทคนิค',ai:false},
+ {id:'eng_conv',name:'อังกฤษ · บทสนทนา (Conversation)',desc:'สถานการณ์ทั่วไป การทักทาย การขอร้อง การตอบคำถาม และสำนวนภาษาที่ใช้บ่อย · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:0,child:'eng'},
+ {id:'eng_vocab',name:'อังกฤษ · คำศัพท์ (Vocabulary)',desc:'คำศัพท์ในชีวิตประจำวัน ที่ทำงาน การศึกษา และข่าวสารทั่วไป รวมถึงคำเหมือน คำตรงข้าม และรากศัพท์ · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:2,child:'eng'},
+ {id:'eng_gram',name:'อังกฤษ · ไวยากรณ์ (Grammar)',desc:'Parts of speech, Tenses, Subject-Verb Agreement, Active/Passive Voice, If-Clause และการเปรียบเทียบ · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:1,child:'eng'},
+ {id:'eng_read',name:'อังกฤษ · การอ่านจับใจความ (Reading)',desc:'อ่านบทความสั้น อีเมล หรือประกาศ เพื่อหาใจความสำคัญและรายละเอียด · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:3,child:'eng'},
  {id:'dir',name:'ทิศทาง',desc:'อ่านแผนที่ การเดินและหันตามทิศ ระยะทาง (มีแผนที่ประกอบ)',ai:false},
  {id:'data',name:'การวิเคราะห์ข้อมูล',desc:'อ่านตาราง กราฟแท่ง กราฟเส้น ร้อยละ ค่าเฉลี่ย และการเปรียบเทียบ',ai:false},
  {id:'spatial',name:'มิติสัมพันธ์',desc:'นับลูกบาศก์ มองภาพด้านข้าง ลูกบาศก์ทาสี นับรูปสามเหลี่ยม/สี่เหลี่ยม รูปคลี่กล่อง หมุนและพลิกรูป รูปที่แตกต่าง พับกระดาษเจาะรู อนุกรมรูปภาพ · ระบบวาดรูปเองจึงเฉลยถูกแน่นอน และใช้โจทย์รูปจากเอกสารในคลังความรู้ร่วมด้วย',ai:false,figOnly:true},
@@ -62,7 +66,7 @@ function rebuildSubjects(){
   /* ซ่อนรายวิชา: เอาออกจากเมนูและการสร้างโจทย์ ข้อมูลในคลังยังอยู่ (เปิดกลับได้) */
   SUBJ_ALL=SUBJ.map(s=>({id:s.id,name:s.name,group:s.group,custom:!!s.custom}));
   for(const id of SUBJ_CFG.hide||[]){const i=SUBJ.findIndex(s=>s.id===id);if(i>=0)SUBJ.splice(i,1);const j=SPEC.findIndex(x=>x[0]===id);if(j>=0)SPEC.splice(j,1)}
-  GEN_TOPICS=SUBJ.filter(s=>s.group==='gen').map(s=>s.name);
+  GEN_TOPICS=SUBJ.filter(s=>s.group==='gen'&&!s.child).map(s=>s.name);
   if(typeof refreshSpecTopics==='function')refreshSpecTopics();
 }
 let SUBJ_ALL=[],GEN_TOPICS=[];

@@ -164,7 +164,7 @@ function renderQGen(){
       <div class="qgbar"><i style="width:${none?0:100}%" class="ok"></i></div>
       ${none?`<button class="ghost danger" data-qgdel="${esc(s.id)}">🗑 ลบวิชา</button>`:'<span></span>'}</div>`};
   const grp=(t,l)=>l.length?`<section class="hsec"><div class="hsech"><h2>${t}</h2></div>${l.map(row).join('')}</section>`:'';
-  const gen=SUBJ.filter(s=>s.group==='gen'),spec=SUBJ.filter(s=>s.group==='spec'&&s.id!=='specall');
+  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'&&s.id!=='specall');
   const due=SUBJ.filter(s=>qgenSubj(s)&&cnt[s.id]&&cnt[s.id].total<QGEN.min).length;
   const tells=tellQueue().length,balRt=localUp()?{p:'local',model:LLMHOST.model}:(cloud&&cloud!=='claude'?{p:cloud,model:''}:null);
   el.innerHTML=`<div class="qgtop">

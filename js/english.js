@@ -310,3 +310,6 @@ function genReading(level){
 function genEng1(level){const p=EN_ROT;EN_ROT=(EN_ROT+1)%4;const lv=Math.max(1,Math.min(5,level||1));
   for(let i=0;i<6;i++){const q=[genConv,genGrammar,genVocab,genReading][p](lv);if(q)return q}return null}
 LOCAL.eng=(l,n)=>many(()=>genEng1(l),n);
+/* เมนูแยกส่วน: ใช้ตัวสร้างโจทย์ของส่วนนั้นอย่างเดียว */
+function genEngPart(level,p){const lv=Math.max(1,Math.min(5,level||1));for(let i=0;i<6;i++){const q=[genConv,genGrammar,genVocab,genReading][p](lv);if(q)return q}return null}
+[['eng_conv',0],['eng_gram',1],['eng_vocab',2],['eng_read',3]].forEach(([id,p])=>{LOCAL[id]=(l,n)=>many(()=>genEngPart(l,p),n)});

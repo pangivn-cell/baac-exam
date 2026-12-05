@@ -32,7 +32,7 @@ function cleanViz(v){
     return labels.length&&series.length?{type:t,title:S(v.title),labels,series,unit:S(v.unit)}:null}
   if(t==='pie'){const labels=A(v.labels,7).map(S),values=A(v.values,7).map(vnum);return labels.length===values.length&&labels.length?{type:t,title:S(v.title),labels,values,unit:S(v.unit)}:null}
   if(t==='map'){const points=A(v.points,10).map(p=>({name:S(p&&p.name),x:vnum(p&&p.x),y:vnum(p&&p.y)})).filter(p=>p.name);
-    const path=A(v.path,12).map(p=>[vnum(p&&p[0]),vnum(p&&p[1])]);return points.length||path.length?{type:t,title:S(v.title),points,path,unit:S(v.unit)}:null}
+    const path=A(v.path,12).map(p=>[vnum(p&&p[0]),vnum(p&&p[1])]);return points.length||path.length?{type:t,title:S(v.title),points,path,unit:S(v.unit),short:!!v.short}:null}
   return null;
 }
 function renderViz(v){
@@ -64,11 +64,12 @@ function renderViz(v){
     const X=x=>20+(x-x0)*S,Y=y=>20+(y1-y)*S;let g='';
     for(let x=Math.ceil(x0);x<=x1;x++)g+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(y1)}" y2="${Y(y0)}" class="vzg"/>`;
     for(let y=Math.ceil(y0);y<=y1;y++)g+=`<line x1="${X(x0)}" x2="${X(x1)}" y1="${Y(y)}" y2="${Y(y)}" class="vzg"/>`;
+    if(v.short&&v.path.length>1){const a=v.path[0],b=v.path[v.path.length-1];g+=`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="7 5"/>`}
     if(v.path.length>1){g+=`<polyline points="${v.path.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--mark)" stroke-width="3" marker-end="url(#vzarr)"/>`;
       g+=`<circle cx="${X(v.path[0][0])}" cy="${Y(v.path[0][1])}" r="5" fill="var(--ok)"/>`}
     v.points.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="6" fill="var(--accent)"/><text x="${X(p.x)}" y="${Y(p.y)-11}" text-anchor="middle" class="vzp">${esc(p.name)}</text>`);
     g+=`<g transform="translate(${W-24},34)"><path d="M0,-18 L7,4 L0,0 L-7,4 Z" fill="var(--bad)"/><text y="16" text-anchor="middle" class="vzl">N</text></g>`;
-    return `<figure class="vz">${cap}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(v.title||'แผนที่')}"><defs><marker id="vzarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--mark)"/></marker></defs>${g}</svg>${v.unit?`<p class="vzu">ช่องตาราง 1 ช่อง = ${esc(v.unit)} · ทิศเหนืออยู่ด้านบน</p>`:'<p class="vzu">ทิศเหนืออยู่ด้านบน</p>'}</figure>`;
+    return `<figure class="vz">${cap}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(v.title||'แผนที่')}"><defs><marker id="vzarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--mark)"/></marker></defs>${g}</svg>${v.unit?`<p class="vzu">ช่องตาราง 1 ช่อง = ${esc(v.unit)} · ทิศเหนืออยู่ด้านบน</p>`:'<p class="vzu">ทิศเหนืออยู่ด้านบน</p>'}${v.short?'<p class="vzu">เส้นทึบ = ทางที่เดิน · เส้นประ = ระยะทางลัด (เส้นตรง)</p>':''}</figure>`;
   }
   return '';
 }
@@ -82,6 +83,7 @@ const VIZ_RULE=`- ถ้าโจทย์ต้องอ่านข้อม�
   ข้อที่ไม่ต้องใช้ให้ viz เป็น null และคำตอบต้องคำนวณจากข้อมูลใน viz ได้ถูกต้องแน่นอน`;
 
 /* ---------- ทิศทาง (วาดแผนที่เอง เฉลยคำนวณ) ---------- */
+const DIR_WHO=['สมชาย','นิดา','มานะ','สุดา','วิชัย','ปิยะ','อรุณ','กานดา','ประเสริฐ','มาลี'];
 const DIR8=['เหนือ','ตะวันออกเฉียงเหนือ','ตะวันออก','ตะวันออกเฉียงใต้','ใต้','ตะวันตกเฉียงใต้','ตะวันตก','ตะวันตกเฉียงเหนือ'];
 const dirOf=(dx,dy)=>{if(!dx&&!dy)return null;const a=(Math.atan2(dx,dy)*180/Math.PI+360)%360;return Math.round(a/45)%8};
 const PLACES=['บ้าน','โรงเรียน','ตลาด','วัด','ธนาคาร','ไปรษณีย์','สถานีตำรวจ','โรงพยาบาล','สวนสาธารณะ','ที่ว่าการอำเภอ'];
@@ -90,11 +92,14 @@ function dirDist(ans){const o=[(ans+4)%8,(ans+1)%8,(ans+7)%8,(ans+2)%8,(ans+6)%8
 function genDir1(t){
   const kind=rnd(t<=1?['map','walk','face']:t<=3?['map','walk','walk','face']:['map','walk','walk','face']);
   if(kind==='face'){
-    let h=ri(0,7);const start=h,nT=t<=1?1:t<=2?2:t<=3?3:4,acts=[],steps=[];
-    for(let i=0;i<nT;i++){const deg=t<=2?rnd([90,180]):rnd([45,90,135,180]),cw=Math.random()<.5,d=deg/45*(cw?1:-1);h=(h+d+8)%8;
+    let h=ri(0,7);const start=h,nT=t<=1?1:t<=2?2:t<=3?3:4,acts=[],steps=[],degs=[];
+    for(let i=0;i<nT;i++){const deg=t<=2?rnd([90,180]):rnd([45,90,135,180]),cw=Math.random()<.5,d=deg/45*(cw?1:-1);h=(h+d+8)%8;degs.push(cw?-deg:deg);
       acts.push(`หมุน${cw?'ตามเข็มนาฬิกา':'ทวนเข็มนาฬิกา'} ${deg} องศา`);steps.push([`${acts[i]} → หันไปทาง${DIR8[h]}`,`ครั้งที่ ${i+1} (45° = 1 ช่องของทิศ 8 ทิศ)`])}
-    const q=dirDist(h);q.stem=`นายเอยืนหันหน้าไปทางทิศ${DIR8[start]} แล้ว${acts.join(' จากนั้น')}\nตอนนี้นายเอหันหน้าไปทางทิศใด`;
-    q.steps=[[`เริ่มหันไปทางทิศ${DIR8[start]}`,'โจทย์บอก'],...steps];q.choices=q.choices.map(c=>'ทิศ'+c);q.expViz=null;return q;
+    const who=rnd(DIR_WHO),net=degs.reduce((a,b)=>a+b,0),netN=((net%360)+360)%360;
+    const q=dirDist(h);q.stem=`${who}ยืนหันหน้าไปทางทิศ${DIR8[start]} แล้ว${acts.join(' จากนั้น')}\nตอนนี้${who}หันหน้าไปทางทิศใด`;
+    q.steps=[[`เริ่มหันไปทางทิศ${DIR8[start]}`,'โจทย์บอก'],...steps,
+      [`วิธีลัด: ให้ทวนเข็มนาฬิกา = + และตามเข็มนาฬิกา = − → รวม ${degs.map((d,i)=>(d>=0?(i?'+ ':'+'):(i?'− ':'−'))+Math.abs(d)+'°').join(' ')} = ${net>=0?'+':'−'}${Math.abs(net)}°`,'รวมมุมที่หมุนทั้งหมด'],
+      [netN===0?`มุมสุทธิเป็น 0° (หรือครบรอบ 360°) = กลับมาหันทางเดิม คือทิศ${DIR8[h]}`:`มุมสุทธิ ${net>=0?'ทวน':'ตาม'}เข็มนาฬิกา ${Math.abs(net)>=360?`${Math.abs(net)}° (ตัดรอบละ 360° ออก เหลือ ${Math.abs(net)%360}°)`:Math.abs(net)+'°'} จากทิศ${DIR8[start]} → ทิศ${DIR8[h]}`,'ได้คำตอบเดียวกัน']];q.choices=q.choices.map(c=>'ทิศ'+c);q.expViz=null;return q;
   }
   if(kind==='map'){
     const names=shuffle(PLACES.slice()).slice(0,t<=1?3:t<=3?4:5),pts=[];
@@ -115,11 +120,31 @@ function genDir1(t){
       [`จึงอยู่ทางทิศ${DIR8[d]}`,'รวมสองทิศ']];
     return q;
   }
+  /* ระยะทางลัด: เดินตามแกน (เหนือ/ใต้/ออก/ตก) แล้วถามระยะเส้นตรงจากจุดเริ่ม = พีทาโกรัส (ชุดเลขลงตัว) */
+  if(t>=2&&Math.random()<.4){
+    const TR=t<=2?[[3,4,5],[6,8,10]]:[[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]],[a0,b0,c]=rnd(TR),swap=Math.random()<.5,ax=swap?b0:a0,ay=swap?a0:b0;
+    const sx=Math.random()<.5?1:-1,sy=Math.random()<.5?1:-1,back=t>=3&&Math.random()<.6?ri(1,4):0,firstX=Math.random()<.5;
+    /* แกนแรกเดินเกินไปแล้วย้อนกลับช่วงสุดท้าย (เหมือนตัวอย่าง ออก 12 → เหนือ 6 → ตก 4) */
+    const legs=firstX?[[sx,0,ax+back],[0,sy,ay]]:[[0,sy,ay+back],[sx,0,ax]];
+    if(back)legs.push(firstX?[-sx,0,back]:[0,-sy,back]);
+    const hd=(vx,vy)=>STEP_V.findIndex(v=>v[0]===vx&&v[1]===vy),who=rnd(DIR_WHO);let x=0,y=0,h=null,tot=0;const path=[[0,0]],txt=[],steps=[];
+    legs.forEach(([vx,vy,dist],i)=>{const h2=hd(vx,vy);
+      if(h==null)txt.push(`${who}เริ่มเดินไปทางทิศ${DIR8[h2]} ${dist} กม.`);else{const tr=(h2-h+8)%8;txt.push(`แล้วเลี้ยว${tr===2?'ขวา':'ซ้าย'}เดินต่อ ${dist} กม.`)}
+      h=h2;x+=vx*dist;y+=vy*dist;tot+=dist;path.push([x,y]);steps.push([`ช่วงที่ ${i+1}: ไปทาง${DIR8[h2]} ${dist} กม. → อยู่ที่ (${x}, ${y})`,'วาดเส้นทางทีละช่วง (x=ตะวันออก, y=เหนือ)'])});
+    const askDiff=t>=3&&Math.random()<.35;
+    const p1=[`ห่างจากจุดเริ่มในแนวตะวันออก–ตะวันตก ${Math.abs(x)} กม. และแนวเหนือ–ใต้ ${Math.abs(y)} กม.`,'แยกระยะเป็นสองแกน'],
+      p2=[`ระยะทางลัด = √(${Math.abs(x)}² + ${Math.abs(y)}²) = √${x*x+y*y} = ${c} กม.`,'ทฤษฎีบทพีทาโกรัส (สามเหลี่ยมมุมฉาก)'];
+    const q=askDiff
+      ?mkMC(`${txt.join(' ')}\nถ้าเดินเป็นเส้นตรงจากจุดเริ่มต้นไปยังจุดสุดท้าย จะใกล้กว่าทางที่เดินจริงกี่กิโลเมตร`,tot-c,[tot,c,Math.abs(x)+Math.abs(y)-c,tot-c+2].filter(v=>v>0&&v!==tot-c),[...steps,p1,p2,[`เดินจริงรวม ${legs.map(l=>l[2]).join(' + ')} = ${tot} กม. → ใกล้กว่า ${tot} − ${c} = ${tot-c} กม.`,'ลบกัน']],v=>v+' กม.')
+      :mkMC(`${txt.join(' ')}\nระยะทางลัด (เส้นตรง) จากจุดเริ่มต้นถึงจุดที่${who}อยู่ตอนนี้ เท่ากับกี่กิโลเมตร`,c,[tot,Math.abs(x)+Math.abs(y),c+2,c-1].filter(v=>v>0&&v!==c),[...steps,p1,p2],v=>v+' กม.');
+    q.expViz={type:'map',title:'เส้นทางที่เดินและระยะทางลัด',points:[{name:'เริ่ม',x:0,y:0},{name:'จบ',x,y}],path,unit:'1 กม.',short:true};
+    return q;
+  }
   /* walk: absolute legs (tier 1) or relative turns (tier 2+) */
   const legs=t<=1?2:t<=2?3:t<=3?4:5;let h=rnd([0,2,4,6]),x=0,y=0;const path=[[0,0]],txt=[],steps=[];
   for(let i=0;i<legs;i++){
     if(i){const turn=rnd([2,-2]);h=(h+turn+8)%8;txt.push(t<=1?`จากนั้นเดินไปทางทิศ${DIR8[h]}`:`เลี้ยว${turn>0?'ขวา':'ซ้าย'}แล้วเดิน`)}
-    else txt.push(`เริ่มเดินไปทางทิศ${DIR8[h]}`);
+    else txt.push(`${rnd(DIR_WHO)}เริ่มเดินไปทางทิศ${DIR8[h]}`);
     const dist=ri(1,6);x+=STEP_V[h][0]*dist;y+=STEP_V[h][1]*dist;path.push([x,y]);
     txt[i]+=` ${dist} กม.`;steps.push([`ช่วงที่ ${i+1}: ไปทาง${DIR8[h]} ${dist} กม. → อยู่ที่ (${x}, ${y})`,'วาดเส้นทางทีละช่วง (x=ตะวันออก, y=เหนือ)'])}
   if(!x&&!y)return null;

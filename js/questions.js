@@ -198,6 +198,8 @@ function specRoute(c){
   /* อุปมาอุปไมย (ก : ข --- ? : ?) ที่ติดป้ายวิชาอื่น (เงื่อนไขสัญลักษณ์ ภาษาไทย คณิต ตาราง) → ย้ายไปวิชาอุปมาอุปไมย */
   const anaS=isGen&&SUBJ.find(x=>/อุปมา/.test(x.name)&&(x.group||x.cat)==='gen');
   if(anaS&&c.topic!==anaS.name&&!ENG_SUBJ.test(c.topic)&&!/=|อัตราส่วน|เท่ากับ|ร้อยละ|%/.test(st)&&anaQ(st,ch)){SPEC_MEMO.set(c,{sig,to:anaS.name});return anaS.name}
+  /* โจทย์โอเปอเรชั่น (กำหนดให้ 5 * 4 = 21, 4 * 2 = 8 แล้ว 3 * 6 = ?) ที่ติดป้ายตรรกศาสตร์ → วิชาโอเปอเรชั่น */
+  if(isGen&&/^ตรรก/.test(c.topic)&&/\d+\s*[*#@$⊕⊗◎●■▲]\s*\d+\s*=\s*\d+/.test(st)){const op=SUBJ.find(x=>x.id==='oper');if(op){SPEC_MEMO.set(c,{sig,to:op.name});return op.name}}
   /* เงื่อนไขสัญลักษณ์ที่ไม่มีเงื่อนไขให้เลย (ดึงไฟล์มาไม่ครบ) ตอบไม่ได้ ซ่อนไว้ */
   if(/เงื่อนไขสัญลักษณ์/.test(c.topic)&&!/[A-Za-zก-ฮ0-9)]\s*(?:[<>=≤≥≠≮≯≰≱]|<=|>=)\s*[A-Za-zก-ฮ0-9(]/.test(st)){SPEC_MEMO.set(c,{sig,to:'∅'});return '∅'}
   const sF=fixThai(st),bq0=SPEC_BAAC.test(t);
@@ -267,7 +269,12 @@ const garbled=t=>/[-�]|ํา/.test(String(t||''))||(AM_RE.lastIndex=0,A
 function fixQText(q){if(!q)return q;q.stem=fixThai(q.stem);if(Array.isArray(q.choices))q.choices=q.choices.map(x=>typeof x==='string'?fixThai(x):x);
   if(Array.isArray(q.steps))q.steps=q.steps.map(x=>Array.isArray(x)?[fixThai(x[0]),x[1]]:typeof x==='string'?fixThai(x):x);if(q.explain)q.explain=fixThai(q.explain);
   /* ข้อความที่กำหนดให้ ขึ้นบรรทัดใหม่ให้อ่านง่าย (เดิมติดกับคำถามเพราะมีสี่เหลี่ยมคั่นอยู่) */
-  if(typeof q.stem==='string')q.stem=q.stem.replace(SPOT_GIVEN,'$1\n➜ ');return q}
+  if(typeof q.stem==='string')q.stem=q.stem.replace(SPOT_GIVEN,'$1\n➜ ').replace(GRP_REF,'').replace(/^[ \t]*\n/,'');return q}
+/* "จงตอบคำถามข้อ 17 – 20" / "ใช้ตอบคำถามข้อ 43–44" มาจากข้อสอบชุดที่ใช้รูปเดียวกันหลายข้อ เลขข้อไม่ตรงกับในแอป → ตัดทิ้ง */
+const GRP_REF=/[ \t,]*(?:จง|ใช้)?ตอบ(?:ค\s?[าำ]?ถาม)?(?:ใน)?ข้อ(?:ที่)?\s*\d+(?:\s*(?:[-–—]|ถึง|และ)\s*\d+)?/g;
+/* อ้างถึงรูป ("จากรูป", "แผนที่ต่อไปนี้") แต่ไม่มีรูปแนบ = ตอบไม่ได้ */
+const PIC_REF=/จาก(?:รูป|ภาพ|แผนภาพ|แผนที่|กราฟ|แผนภูมิ|แผนผัง)(?!แบบ|ประโยค)|(?:รูป|ภาพ|แผนที่|กราฟ|แผนภูมิ|แผนผัง)(?:ต่อไปนี้|ข้างล่าง|ด้านล่าง|ข้างต้น|ที่กำหนด)/;
+
 const SPOT_GIVEN=/(ข้อใด(?:เหมือน|แตกต่าง|ต่าง)(?:กับ|จาก)(?:สิ่ง|ข้อความ)ที่กำหนด(?:ให้)?)[ \t]*(?:->|➜|→|:)?[ \t]*(?=\S)/;
 /* โจทย์ "ข้อใดเหมือน/แตกต่างกับสิ่งที่กำหนดให้" และ "ข้อใดแตกต่างจากข้ออื่น": ตรวจหลังซ่อมตัวหนังสือแล้วว่าตอบได้จริง
    เหมือน → ตัวเลือกที่ตรงกับข้อความที่กำหนดต้องมีข้อเดียวและเป็นเฉลย · แตกต่าง → ต้องมีข้อเดียวที่ต่างและเป็นเฉลย
@@ -345,7 +352,7 @@ const NUM_GAP=/_{2,}\s*\(?\s*\d{1,2}\s*\)?\s*_{2,}|\(\s*\d{1,2}\s*\)\s*_{3,}|_{3
 const orphanGap=q=>{if(!q)return false;const s=String(q.stem||'');if((s.match(NUM_GAP)||[]).length!==1)return false;
   const spk=(s.match(/(^|\n)\s*[A-Z][A-Za-z.]{0,15}\s*:/g)||[]).length,sent=s.replace(NUM_GAP,' ').split(/[.?!]\s+|\n/).filter(x=>x.trim().length>12).length;
   return spk<2&&sent<3&&s.length<260};
-const noPassage=q=>{if(!q)return false;const s=String(q.stem||'');if(orphanGap(q))return true;return PSG_REF.test(s)&&s.length<220&&!/\[รูป /.test(s)&&!q.viz&&!q.fig&&!q.svg};
+const noPassage=q=>{if(!q)return false;const s=String(q.stem||'');if(orphanGap(q))return true;if(PIC_REF.test(s)&&!/\[รูป /.test(s)&&!q.viz&&!q.fig&&!q.svg&&!q.table&&!q.figs)return true;return PSG_REF.test(s)&&s.length<220&&!/\[รูป /.test(s)&&!q.viz&&!q.fig&&!q.svg};
 /* เทียบโดยตัดป้าย ก./ข. ออกก่อน: ตัวเลือกที่ต่างกันแค่ป้าย (ข้อความเหมือนกันทุกตัว) คือข้อที่อ่านไฟล์พลาด */
 const dupChoices=c=>{const q=c.q||{},ch=(q.choices||[]).map(x=>String(x).replace(CH_LBL,'').trim().toLowerCase());return !spotDiff({...q,choices:ch})&&new Set(ch).size<ch.length};
 /* วิชาภาษาอังกฤษและเมนูแยกส่วน (บทสนทนา/ไวยากรณ์/ศัพท์/อ่าน) · เมนูแยกส่วนใช้คลังของวิชาภาษาอังกฤษ เฉพาะข้อของส่วนนั้น */

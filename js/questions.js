@@ -267,6 +267,8 @@ function bankQ(c,s){
 }
 /* without AI: questions straight from the bank (+ the local generator for subjects that have one) */
 function offlineItems(s,level,n){
+  /* วิชาแบบชุด (1 ตาราง หลายข้อ): เรียงตามชุด ไม่สลับ ไม่ผสมข้อจากคลัง */
+  if(s.sets)return (typeof fixAll==='function'?fixAll:x=>x)(localItems(s,level,n));
   const pool=atLevel(bankFor(s),level),k=s.ai?Math.min(n,pool.length):Math.min(pool.length,Math.round(n*(s.bankShare!=null?s.bankShare:.4)));   /* bankShare = สัดส่วนข้อจากคลังต่อชุด (ที่เหลือจากตัวสร้าง) */
   const q=(isEngS(s)?engPick:pickBank)(pool,k).map(c=>bankQ(c,s));
   return (typeof fixAll==='function'?fixAll:x=>x)(shuffle([...q,...(s.ai?[]:localItems(s,level,n-q.length))]));
@@ -475,7 +477,7 @@ function mixAll(a){
   return out;
 }
 async function makeItems1(s,level,n,o={}){
-  if(s.scene)return localItems(s,level,n);
+  if(s.scene||s.sets)return localItems(s,level,n);
   const seen=new Set(),retry=dedupeQs(retryItems(s,Math.ceil(n*.4)),seen);
   if(retry.length>=n)return shuffle(retry.slice(0,n));
   GEN_AVOID=avoidFor(s);

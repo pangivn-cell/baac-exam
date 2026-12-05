@@ -55,7 +55,7 @@ async function start(go){
   if(s.psc&&!PSC){const my=R;R.status='pscload';render();try{await loadPSC()}catch(e){if(R!==my)return;R.status='error';R.code=e&&e.code;R.err=errCopy(e&&e.code,'โหลดข้อมูลผลิตภัณฑ์');render();return}if(R!==my)return}
   /* calcSubj (questions.js): ใช้ตัวสร้างเสมอแม้เปิด AI */
   const calcOnly=calcSubj(s);
-  if(!ai||s.scene||calcOnly||(!s.ai&&!s.psc&&!cardMixCount(s,n)&&!nb)){
+  if(!ai||s.scene||s.sets||calcOnly||(!s.ai&&!s.psc&&!cardMixCount(s,n)&&!nb)){
     if(s.ai&&!nb){R.status='needai';render();return}
     R.items=mixAll(offlineItems(s,level,n));R.status='play';R.t0=Date.now();render();return}
   if(!R.go){R.status='idle';render();return}
@@ -187,6 +187,8 @@ function calcdBody(d,k){
   return h;
 }
 function calcdHTML(q){
+  /* เฉลยละเอียดที่ตัวสร้างโจทย์เขียนมาให้แล้ว (เช่น ตาราง 5 ข้อ): ใช้ทันที ไม่ต้องรอ AI */
+  if(q&&q.calcd&&q.calcd.v===4){const k=qKey(q);CALCD_Q[k]=q;return `<div class="calcd">${calcdBody(q.calcd,k)}</div>`}
   if(!isCalcQ(q))return '';
   const k=qKey(q),d=CALCD[k];CALCD_Q[k]=q;
   if(d)return `<div class="calcd">${calcdBody(d,k)}</div>`;

@@ -14,7 +14,7 @@ function tierMix(level,n){
 }
 function localItems(s,level,n){
   /* วิชาที่ทั้งรอบใช้รูปเดียวกัน (นับของ): สร้างสถานการณ์เดียวทั้งรอบ ไม่แบ่งตามระดับย่อย */
-  if(s.scene||s.psc)return LOCAL[s.id](level,n).map(q=>({...q,sub:s.id,subName:s.name}));
+  if(s.scene||s.psc||s.sets)return LOCAL[s.id](level,n).map(q=>({...q,sub:s.id,subName:s.name}));
   const gen=(t,k)=>s.id==='ineq'?genIneq2(t,k):LOCAL[s.id](t,k);
   return shuffle(tierMix(level,n).flatMap(({t,k})=>gen(t,k))).slice(0,n).map(q=>({...q,sub:s.id,subName:s.name}));
 }
@@ -38,7 +38,7 @@ function cleanViz(v){
 function renderViz(v){
   if(!v)return '';
   const cap=v.title?`<figcaption>${esc(v.title)}</figcaption>`:'';
-  if(v.type==='table')return `<figure class="vz">${cap}<div class="vzt"><table><thead><tr>${v.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((c,i)=>`<td${i&&/^[-\d.,%]+$/.test(c)?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></figure>`;
+  if(v.type==='table')return `<figure class="vz">${cap}<div class="vzt"><table><thead><tr>${v.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((c,i)=>`<td${i&&/^[-+\d.,%?]+$/.test(c)?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></figure>`;
   if(v.type==='bar'||v.type==='line'){
     const W=380,H=230,L=46,B=34,T=14,Rr=10,all=v.series.flatMap(s=>s.values),mx=Math.max(1,...all),mn=Math.min(0,...all);
     const step=(()=>{const r=(mx-mn)/4,p=10**Math.floor(Math.log10(r||1));return [1,2,2.5,5,10].map(k=>k*p).find(s=>s>=r)||r})();
@@ -134,13 +134,19 @@ function genDir(level,n){return many(()=>{for(let g=0;g<40;g++){const q=genDir1(
 /* ---------- การวิเคราะห์ข้อมูล (ตาราง/กราฟจริง เฉลยคำนวณ) ---------- */
 const DSETS=[{cat:'ไตรมาส',labels:['Q1','Q2','Q3','Q4'],what:'ยอดสินเชื่อ',unit:'ล้านบาท'},{cat:'เดือน',labels:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.'],what:'จำนวนลูกค้าใหม่',unit:'ราย'},
   {cat:'สาขา',labels:['สาขา ก','สาขา ข','สาขา ค','สาขา ง'],what:'ยอดเงินฝาก',unit:'ล้านบาท'},{cat:'ผลิตภัณฑ์',labels:['ข้าว','ยางพารา','มันสำปะหลัง','อ้อย','ข้าวโพด'],what:'ผลผลิต',unit:'พันตัน'}];
-function genData1(t){
+function genDataSc(t){
   const ds=rnd(DSETS),n=ds.labels.length,base=rnd([20,40,50,100]);
   const vals=ds.labels.map(()=>base*ri(2,12));if(new Set(vals).size<n)return null;
   const chart=t<=1?rnd(['table','bar']):rnd(['table','bar','line']);
   const two=t>=4,y1='ปี 2567',y2='ปี 2568',vals2=two?vals.map(v=>Math.max(base,v+base*ri(-4,5))):null;
   const viz=chart==='table'?{type:'table',title:`${ds.what} (${ds.unit})`,headers:[ds.cat,...(two?[y1,y2]:[ds.what])],rows:ds.labels.map((l,i)=>[l,String(vals[i]),...(two?[String(vals2[i])]:[])])}
     :{type:chart,title:ds.what,labels:ds.labels,series:two?[{name:y1,values:vals},{name:y2,values:vals2}]:[{name:ds.what,values:vals}],unit:ds.unit};
+  return{ds,n,base,vals,chart,two,y1,y2,vals2,viz};
+}
+/* sc = ข้อมูลชุดเดิม (ใช้ทำหลายข้อจากตาราง/กราฟเดียวกัน) */
+function genData1(t,sc){
+  sc=sc||genDataSc(t);if(!sc)return null;
+  const {ds,n,base,vals,two,y1,y2,vals2,viz}=sc;
   const kinds=t<=1?['max','sum','diff']:t<=2?['avg','pct','diff','min']:t<=3?['pct','avg','share','pct']:['growth','pct2','share','avg'];
   const k=rnd(kinds),fmtU=x=>nf(x)+' '+ds.unit,lab=i=>ds.labels[i];let q;
   const i1=ri(0,n-2),i2=ri(i1+1,n-1),sum=vals.reduce((a,b)=>a+b,0);

@@ -213,9 +213,11 @@ function tsChartSet(lv,no){
   }
   return null;
 }
-function genTableSets(level,n){
+function genTableSets(level,n,onlyTable){
   const lv=Math.min(5,Math.max(1,Math.round(+level||1))),out=[];
-  for(let no=1;out.length<n&&no<30;no++){const set=(Math.random()<.2&&tsChartSet(lv,no))||tsSet(lv,no);if(set)out.push(...set.slice(0,n-out.length))}
+  for(let no=1;out.length<n&&no<30;no++){const set=(!onlyTable&&Math.random()<.2&&tsChartSet(lv,no))||tsSet(lv,no);if(set)out.push(...set.slice(0,n-out.length))}
   return out;
 }
 LOCAL.data=genTableSets;
+/* ผูกวิชา "ตาราง" ที่แอดมินเพิ่ม (core.js tableSubj) ซึ่งสร้างไว้ก่อนที่ LOCAL จะมี */
+SUBJ.forEach(s=>{if(s.tableAlias)LOCAL[s.id]=(l,n)=>genTableSets(l,n,true)});

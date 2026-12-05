@@ -219,5 +219,3 @@ function genTableSets(level,n,onlyTable){
   return out;
 }
 LOCAL.data=genTableSets;
-/* ผูกวิชา "ตาราง" ที่แอดมินเพิ่ม (core.js tableSubj) ซึ่งสร้างไว้ก่อนที่ LOCAL จะมี */
-SUBJ.forEach(s=>{if(s.tableAlias)LOCAL[s.id]=(l,n)=>genTableSets(l,n,true)});

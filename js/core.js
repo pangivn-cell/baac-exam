@@ -47,12 +47,8 @@ let SUBJ_CFG={add:[],hide:[],rename:{},alias:{}};
 try{SUBJ_CFG={add:[],hide:[],rename:{},alias:{},...(JSON.parse(localStorage.getItem(SUBJ_CFG_KEY)||'null')||{})}}catch(e){}
 /* สร้าง SUBJ/SPEC ใหม่จาก SUBJ_CFG — เรียกซ้ำได้ตลอดโดยไม่ต้องรีโหลดหน้า */
 const TABLE_SUBJ=/^ตาราง/;
-function tableSubj(s){
-  if(!s||s.group!=='gen'||!s.custom||!TABLE_SUBJ.test(String(s.name).trim()))return;
-  s.ai=false;s.sets=5;s.tableAlias=true;s.desc='1 ตาราง 5 คำถาม แบบข้อสอบจริง: ตารางมีช่อง ? ให้หาจากอัตราการเปลี่ยนแปลง (%) และแถวรวม · ระบบคำนวณเฉลยเอง พร้อมวิธีคิดทีละขั้น';
-  /* LOCAL ประกาศใน generators.js ที่โหลดทีหลัง: ตอนเปิดหน้ารอบแรกยังใช้ไม่ได้ tableset.js จะผูกให้อีกครั้ง */
-  try{LOCAL[s.id]=(l,n)=>genTableSets(l,n,true)}catch(e){}
-}
+/* วิชาที่ถูกรวมเข้าวิชาอื่น: id เดิม → id ใหม่ (ใช้ตอนกด "ทำต่อ" ของรอบที่ค้างไว้) */
+const SUBJ_REDIRECT={};
 function rebuildSubjects(){
   SUBJ.length=0;SPEC.length=0;
   for(const s of SUBJ_BASE)SUBJ.push({...s});
@@ -71,8 +67,9 @@ function rebuildSubjects(){
   /* บัญชีและการเงินเบื้องต้น (acct.js + acctfin.js): ขอบเขตข้อสอบเฉพาะตำแหน่ง ระบบสร้างโจทย์เอง ไม่ต้องใช้ AI · ไม่อยู่ใน SPEC จึงไม่ถูกส่งให้ AI ใน "รวมทุกวิชา" */
   SUBJ.push({id:'acct',name:RN.acct||'บัญชีและการเงินเบื้องต้น',desc:'บัญชีเบื้องต้น: สมการบัญชี เดบิต/เครดิต รายการปรับปรุง ค่าเสื่อมราคา ต้นทุนขาย สินค้าคงเหลือ งบกระทบยอด · งบการเงิน: งบแสดงฐานะการเงิน งบกำไรขาดทุน งบกระแสเงินสด อัตราส่วน · การเงิน: ดอกเบี้ยเชิงเดียว/ทบต้น อัตราที่แท้จริง เช่าซื้อ PV/FV หุ้น หุ้นกู้ D/E ROE วางแผนการเงิน · ระบบสร้างโจทย์เอง ทำเต็มติดกันโจทย์ยิ่งยาก',ai:false,bankShare:0,calcGen:true,group:'spec',kw:['บัญชีเบื้องต้น','การเงินเบื้องต้น']});
   for(const a of SUBJ_CFG.add||[]){const s=SUBJ.find(x=>x.id===a.id);if(s)s.custom=true}
-  /* วิชาที่แอดมินเพิ่มชื่อขึ้นต้นด้วย "ตาราง": ใช้ตัวสร้างโจทย์ตารางแบบข้อสอบจริง (มีช่อง ? · 1 ตาราง 5 คำถาม) เหมือนวิชาการวิเคราะห์ข้อมูล ไม่ต้องใช้ AI */
-  for(const s of SUBJ)tableSubj(s);
+  /* วิชาที่แอดมินเพิ่มชื่อขึ้นต้นด้วย "ตาราง" ซ้ำกับวิชาการวิเคราะห์ข้อมูล (ตัวสร้างโจทย์ตารางเดียวกัน): รวมเข้าวิชานั้น ไม่แสดงแยก */
+  for(let i=SUBJ.length-1;i>=0;i--){const s=SUBJ[i];
+    if(s.custom&&s.group==='gen'&&TABLE_SUBJ.test(String(s.name).trim())){SUBJ_REDIRECT[s.id]='data';const d=SUBJ.find(x=>x.id==='data');if(d)d.kw=[...(d.kw||[]),s.name];SUBJ.splice(i,1)}}
   /* ซ่อนรายวิชา: เอาออกจากเมนูและการสร้างโจทย์ ข้อมูลในคลังยังอยู่ (เปิดกลับได้) */
   SUBJ_ALL=SUBJ.map(s=>({id:s.id,name:s.name,group:s.group,custom:!!s.custom}));
   for(const id of SUBJ_CFG.hide||[]){const i=SUBJ.findIndex(s=>s.id===id);if(i>=0)SUBJ.splice(i,1);const j=SPEC.findIndex(x=>x[0]===id);if(j>=0)SPEC.splice(j,1)}

@@ -166,6 +166,18 @@ const SPEC_BAAC=/ธ\.?\s?ก\.?\s?ส|BAAC|ธนาคารเพื่อก
   SPEC_RATE=/M[LOR]R|อัตราดอกเบี้ย(อ้างอิง|เงินกู้|เงินฝาก|ลอยตัว|คงที่|ในระบบ)|Lending Rate|นโยบายการ(เงิน|คลัง)|เงินฝาก(ประจำ|ออมทรัพย์|กระแส)|สลากออมทรัพย์|ประเภทเงินฝาก/i;
 const SPEC_ACCT=/งบดุล|งบการเงิน|บัญชีหมวด|สมุดรายวัน|สมุดเงินสด|ผังบัญชี|เดบิต|เครดิต(?!บูโร)|รายการค้า|สินทรัพย์หมุนเวียน/;
 const SPEC_MEMO=new WeakMap();
+/* อุปมาอุปไมยที่ตัวเลือกไม่ตรงกับช่องที่ถาม (AI เขียนตัวเลือกเป็นประโยคบรรยายยาวๆ แทนคำตอบสั้นๆ) = ตอบไม่ได้ ไม่เอามาออก
+   ถามช่องเดียว (ก : ข :: ค : ?) → ตัวเลือกต้องเป็นคำ/วลีสั้น ไม่มี ":" · ถามคู่ (? : ?) → ตัวเลือกต้องเป็นคู่ "ก : ข" */
+function badAnaQ(q){
+  if(!q||!Array.isArray(q.choices)||q.choices.length<3)return false;
+  const st=String(q.stem||'').split('\n')[0].trim(),ch=q.choices.map(x=>String(x).replace(CH_LBL,'').trim());
+  if(!/\S\s*:\s*\S/.test(st)||st.length>120||/=|อัตราส่วน|เท่ากับ/.test(st))return false;
+  const nq=(st.match(/\?/g)||[]).length,pair=nq>=2,one=nq===1&&/:\s*\?\s*$|^\s*\?\s*:/.test(st);   /* มี ? 2 ช่อง = ตอบเป็นคู่ */
+  if(!pair&&!one)return false;
+  const colon=ch.filter(x=>/\S\s*:\s*\S/.test(x)).length;
+  if(pair)return ch.filter(x=>/\S\s*[:,]\s*\S/.test(x)).length<ch.length-1||ch.some(x=>x.length>60);
+  return colon>=2||ch.filter(x=>x.length>30||x.split(/\s+/).length>4).length>=2;
+}
 const anaQ=(st,ch)=>{st=String(st);return /\S\s*:\s*\S/.test(st)&&/\?/.test(st)&&st.length<160&&(ch.filter(x=>/\S\s*:\s*\S/.test(x)).length>=2||/:\s*\?|\?\s*:/.test(st))};
 function specRoute(c){
   if(!c||c.type!=='q'||!c.q)return null;
@@ -207,7 +219,7 @@ const figOK=id=>!DEADFIG.has(id)&&(FIGS.has(id)||PFIG.has(id)||(typeof CFIG!=='u
 const figMissing=c=>{const q=c.q||c;return [...String((q.stem||'')+' '+(q.choices||[]).join(' ')).matchAll(FIG_TOK)].some(m=>!figOK(m[1]))};
 /* ข้อความที่มีป้ายรูป → แสดงรูปจริงตรงตำแหน่งป้าย */
 const figText=(t,cls)=>esc(String(t||'')).replace(FIG_TOK,(m,id)=>figHTML(id,cls||'qfig infig'));
-const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q))};
+const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q))};
 /* ตัวเลือกเหลือแค่ตัวอักษร (ก ข ค ง) แต่ไม่มีรูปและโจทย์ไม่ได้บอกค่าของแต่ละตัวเลือก = ค่าตัวเลือกหายตอนย่อยไฟล์ ตอบไม่ได้ */
 const lostChoices=c=>{const q=c&&c.q;if(!q||!Array.isArray(q.choices)||q.choices.length<3)return false;
   if(!q.choices.every(x=>/^\s*[ก-ฮ]\s*\.?\s*$/.test(String(x))))return false;   /* ตัวเลขหลักเดียว (2 4 6 8) เป็นคำตอบจริงได้ ไม่นับ */
@@ -513,7 +525,7 @@ const avoidFor=s=>Object.values(QLOG).filter(e=>e.sub===s.id&&e.st).sort((a,b)=>
 
 /* one place that turns a subject into questions: local generator, AI from cards, AI general, or a mix */
 /* ทุกชุดผ่านตัวแก้เฉลย (qfix.js): ข้อที่เคยถูกแย้งและแก้แล้ว ได้ฉบับแก้ทุกครั้ง */
-async function makeItems(s,level,n,o={}){return mixAll((typeof fixAll==='function'?fixAll:x=>x)(await makeItems1(s,level,n,o)))}
+async function makeItems(s,level,n,o={}){return mixAll((typeof fixAll==='function'?fixAll:x=>x)(await makeItems1(s,level,n,o)).filter(q=>!badAnaQ(q)))}
 /* ---------- สลับตำแหน่งตัวเลือก: ทุกครั้งที่โจทย์ถูกหยิบมาแสดง ตำแหน่งคำตอบที่ถูกจะไม่ซ้ำกับครั้งก่อน ----------
    จำตำแหน่งคำตอบครั้งล่าสุดของแต่ละข้อไว้ในเครื่อง (สูงสุด 4000 ข้อ)
    ไม่สลับข้อที่ลำดับตัวเลือกมีความหมาย: "ถูกทุกข้อ / ไม่มีข้อใดถูก / ทั้ง ก และ ข / ข้อ 1 และ 2"

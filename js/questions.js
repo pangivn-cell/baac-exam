@@ -409,13 +409,27 @@ function letterFigChoices(c){const q=c.q,ch=q.choices||[],figs=(c.figs||[]).filt
   if(figs.length===n+1&&!stemFig)return{stemFig:figs[0],choices:figs.slice(1).map(id=>`[รูป ${id}]`)};
   if(figs.length===n)return{stemFig:'',choices:figs.map(id=>`[รูป ${id}]`)};
   return null}
+/* อนุกรมในคลังที่เฉลยจากเอกสารผิด (ตรวจแล้ว 2026-12-06: เฉลยเดิมไม่เข้ารูปแบบใดเลย ตัวเลือกที่ถูกเข้ารูปแบบพอดี)
+   [บัตร]: [คำตอบที่ถูก, วิธีคิดใหม่] · แก้ตอนแสดงผล ไม่แตะคลังกลาง */
+const SER_ANS_FIX={
+  mvwcb0ww6meaj:['245',['แต่ละตัว = ตัวก่อนหน้า × 3 แล้ว − 4: 3×3−4 = 5, 5×3−4 = 11, 11×3−4 = 29, 29×3−4 = 83','หาความสัมพันธ์ของตัวที่ติดกัน'],['ตัวถัดไป = 83 × 3 − 4 = 249 − 4 = 245','ใช้กฎเดิม']],
+  mvwcb0ww8prxa:['125',['แต่ละตัว = สามตัวก่อนหน้าบวกกัน: 1+2+3 = 6, 2+3+6 = 11, 3+6+11 = 20, 6+11+20 = 37, 11+20+37 = 68','หาความสัมพันธ์'],['ตัวถัดไป = 20 + 37 + 68 = 125','ใช้กฎเดิม']],
+  mvwcb0wwvi6bs:['76',['แต่ละตัว = สองตัวก่อนหน้าบวกกัน: 3+4 = 7, 4+7 = 11, 7+11 = 18, 11+18 = 29, 18+29 = 47','หาความสัมพันธ์'],['ตัวถัดไป = 29 + 47 = 76','ใช้กฎเดิม']],
+  mvwci9uz0sphi:['87',['ผลต่าง: +5, +7, +9, +11, +13 (เพิ่มทีละ 2)','ลบตัวที่ติดกัน'],['ผลต่างถัดไป +15 → 72 + 15 = 87','ใช้กฎเดิม']],
+  mvwci9uzfbmdv:['162',['ผลต่างชั้นที่ 1: +15, +17, +21, +29','ลบตัวที่ติดกัน'],['ผลต่างชั้นที่ 2: +2, +4, +8 (คูณ 2 ทุกครั้ง) → ถัดไป +16','ลบผลต่างอีกชั้น'],['ผลต่างชั้นที่ 1 ถัดไป = 29 + 16 = 45 → 117 + 45 = 162','ไล่ย้อนขึ้น']],
+  mvwci9uzljkbx:['90',['ผลต่างชั้นที่ 1: +10, +18, +26','ลบตัวที่ติดกัน'],['ผลต่างชั้นที่ 2: +8 คงที่ → ผลต่างถัดไป 26 + 8 = 34','ลบผลต่างอีกชั้น'],['ตัวถัดไป = 56 + 34 = 90','ไล่ย้อนขึ้น']],
+  mw94s8voh6kbl:['657',['ผลต่าง: +2, +10, +40, +120, +240','ลบตัวที่ติดกัน'],['ผลต่างคูณ ×5, ×4, ×3, ×2 → ครั้งถัดไป ×1 = 240','ตัวคูณลดลงทีละ 1'],['ตัวถัดไป = 417 + 240 = 657','ไล่ย้อนขึ้น']],
+  mw94s8vop9529:['488',['ผลต่างชั้นที่ 1: +100, +95, +88, +79, +68','ลบตัวที่ติดกัน'],['ผลต่างชั้นที่ 2: −5, −7, −9, −11 → ถัดไป −13','ลบผลต่างอีกชั้น'],['ผลต่างถัดไป = 68 − 13 = 55 → 433 + 55 = 488','ไล่ย้อนขึ้น']],
+};
+function serAnsFix(c,q){const f=SER_ANS_FIX[c.id];if(!f)return;const i=q.choices.findIndex(x=>String(x).replace(/^[ก-ง]\s*[.)]\s*/,'').trim()===f[0]);if(i<0)return;
+  const old=c.q.choices[c.q.answer];q.answer=i;q.steps=[...f.slice(1).map(x=>x.slice()),[`เฉลยในเอกสารต้นฉบับเป็น ${old} ซึ่งไม่เข้ากับรูปแบบของอนุกรม จึงแก้เป็น ${f[0]}`,'หมายเหตุ']]}
 function bankQ(c,s){
   const lf=letterFigChoices(c);
   const q=withCard({kind:'mc',stem:c.q.stem,choices:lf?lf.choices:c.q.choices.slice(),...(lf?{keepOrder:true}:{}),answer:c.q.answer,steps:(c.q.steps||[]).map(t=>[t,'']),card:c.id,
     fig:lf?lf.stemFig:(c.figs||[]).filter(id=>!junkFig(id))[0]||'',viz:c.q.viz||null,orig:true,calc:!!c.calc,topic:c.topic,sub:s.id,subName:s.name},null);
   if(lf)q.fig=lf.stemFig;   /* รูปตัวเลือกแสดงในปุ่มแล้ว ไม่ซ้ำเหนือโจทย์ */
   q._k=qKey(q);q.origKey=q._k;fixQText(q);q.ansAI=c.ansSrc==='AI';   /* จำรหัสข้อก่อนซ่อมตัวหนังสือ ประวัติการทำเดิมจึงไม่หลุด */
-  if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);return q;
+  if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);serAnsFix(c,q);return q;
 }
 /* without AI: questions straight from the bank (+ the local generator for subjects that have one) */
 /* วิชากลุ่ม (คณิตศาสตร์ / การคิดวิเคราะห์ ฯลฯ): สุ่มวิชาย่อยทีละก้อน แล้วใช้ตัวสร้างของวิชานั้น

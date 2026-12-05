@@ -582,11 +582,8 @@ var SIDE_OPEN=null;
 function renderSide(){
   if(!SIDE_OPEN)SIDE_OPEN=Object.assign({gen:false,spec:false},P.sideOpen||{});
   const btn=(s,f,sub,car)=>{
-    const adm=typeof isReviewerMe==='function'&&isReviewerMe();
-    const canSide=s.doc?(adm||!(DOCS.find(x=>x.id===s.doc)||{}).central):adm;
-    const acts=s.id!=='specall'&&!s.mixOf&&canSide?`<span class="seditx" role="button" tabindex="0" data-srenameside="${esc(s.id)}" title="แก้ไขชื่อวิชา" aria-label="แก้ไขชื่อวิชา ${esc(s.name)}">✏️</span><span class="sdelx" role="button" tabindex="0" data-sdelside="${esc(s.id)}" title="ลบวิชานี้และข้อมูลทั้งหมด" aria-label="ลบวิชา ${esc(s.name)}">🗑</span>`:'';
     const cur=subjById(P.subject),on=VIEW==='practice'&&(s.id===P.subject||(!!cur&&!!cur.child&&cur.child===s.id&&!sub));
-    return `<button class="subj${sub?' ssub':''}" data-s="${s.id}" aria-current="${on}" title="${esc(subjDisp(s))}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(subjDisp(s))}</span>${aiTag(s)}${acts}${car||''}</button>`;
+    return `<button class="subj${sub?' ssub':''}" data-s="${s.id}" aria-current="${on}" title="${esc(subjDisp(s))}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(subjDisp(s))}</span>${car||''}</button>`;
   };
   /* หมวดทั่วไป: วิชาหลัก (กลุ่มคณิต ภาษาไทย ภาษาอังกฤษ) แล้วตามด้วยวิชาย่อยเยื้องเข้าไป · วิชาอื่นที่ไม่อยู่ในกลุ่มต่อท้าย */
   const top=[...SUBJ_MIX.filter(m=>!m.parent),...SUBJ.filter(s=>s.group==='gen'&&!s.child&&!s.parent)];
@@ -611,8 +608,14 @@ function renderSide(){
   document.getElementById('count').value=String(P.count);
   document.getElementById('mode-now').setAttribute('aria-pressed',P.mode==='now');
   document.getElementById('mode-end').setAttribute('aria-pressed',P.mode==='end');
-  if(VIEW!=='practice'){const b=document.getElementById('subparts');if(b)b.remove();return}
+  if(VIEW!=='practice'){for(const id of ['subparts','subjacts']){const b=document.getElementById(id);if(b)b.remove()}return}
   const s=subj(),root=subjRoot(s);document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:root&&root!==s?`${subjDisp(root)} · ${subjDisp(s)}`:subjDisp(s);
+  /* ป้าย AI และปุ่มแก้ชื่อ/ลบวิชา อยู่ข้างชื่อวิชาด้านขวา (ไม่อยู่ในเมนูซ้าย) · คลิกใช้ตัวจับเหตุการณ์กลาง data-srenameside / data-sdelside ใน cloud.js */
+  {const adm=typeof isReviewerMe==='function'&&isReviewerMe(),can=s.id!=='specall'&&!s.mixOf&&(s.doc?(adm||!(DOCS.find(x=>x.id===s.doc)||{}).central):adm);
+    let a=document.getElementById('subjacts');
+    if(!can&&!s.ai){if(a)a.remove()}else{
+      if(!a){a=document.createElement('span');a.id='subjacts';a.className='subjacts';document.getElementById('title').after(a)}
+      a.innerHTML=`${aiTag(s)}${can?`<button type="button" class="ghost sm" data-srenameside="${esc(s.id)}" title="แก้ไขชื่อวิชา" aria-label="แก้ไขชื่อวิชา ${esc(s.name)}">✏️ แก้ชื่อ</button><button type="button" class="ghost sm danger" data-sdelside="${esc(s.id)}" title="ลบวิชานี้และข้อมูลทั้งหมด" aria-label="ลบวิชา ${esc(s.name)}">🗑 ลบวิชา</button>`:''}`}}
   /* วิชาย่อยเลือกจากเมนูซ้าย (ไม่มีแถบปุ่มซ้ำใต้ชื่อวิชา) */
   {const bar=document.getElementById('subparts');if(bar)bar.remove()}
   document.getElementById('desc').textContent=`${s.ai&&!/AI/.test(subjDesc(s))?'ใช้ AI สร้างโจทย์ · ':''}${subjDesc(s)} · ระดับรวม ${myLevel()}`;
@@ -761,7 +764,7 @@ function setView(v){
   if(v!=='mock'){document.getElementById('tbar').hidden=true;document.querySelector('.app').classList.remove('exam')}
   if(v==='practice')render();else if(v==='mock')renderMock();else if(v==='kb')renderKB();else if(v==='review')renderReview();else if(v==='study')renderStudy();else if(v==='dev')renderDev();else if(v==='video')renderVideo();else if(v==='docs')renderDocs();else if(v==='rank')renderRank();else if(v==='home')renderHome();else if(v==='welcome')renderWelcome();else if(v==='aiset')renderAISetView();else if(v==='qgen')renderQGen();else renderHist();
 }
-const head=(t,d)=>{const sp=document.getElementById('subparts');if(sp)sp.remove();document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d||''};
+const head=(t,d)=>{for(const id of ['subparts','subjacts']){const sp=document.getElementById(id);if(sp)sp.remove()}document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d||''};
 /* หน้า ตั้งค่า AI: ย้ายจากแถบเมนูซ้ายมาเป็นหน้าปกติ เพราะตัวเลือกเยอะ */
 function renderAISetView(){
   if(VIEW!=='aiset')return;

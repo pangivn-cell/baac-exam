@@ -438,7 +438,8 @@ function explainHTML(q,pick){
   if(q.card&&typeof srcBtn==='function')h+=srcBtn(q);
   {const rp=typeof cloudCardOf==='function'&&cloudCardOf(q),dc=isMC(q)&&q.stem&&(q.card&&CARDS.some(x=>x.id===q.card&&x.type==='q')||q.poolId||q.pool||q.gen==='ai'||q.orig)?qdelRef(q):'';
    const sk=q.card&&CARDS.some(x=>x.id===q.card)?q.card:'',on=sk&&SKIPT['c:'+sk];
-   if(rp||dc||sk)h+=`<div class="btnrow" style="justify-content:flex-start">${sk?`<button class="ghost" type="button" data-qskip="${esc(sk)}" aria-pressed="${!!on}">${on?'↩ ยกเลิกการข้ามแนวนี้':'⏭ ข้ามคำถามแนวนี้'}</button>`:''}${rp?`<button class="ghost" type="button" data-rpt="${esc(q.card)}">⚑ รายงานเฉลยผิด</button>`:''}${dc?`<button class="ghost" type="button" data-qdel="${dc}">🗑 ลบข้อสอบข้อนี้</button>`:''}</div>`}
+   const ed=isMC(q)&&q.stem&&typeof isReviewerMe==='function'&&isReviewerMe()?qdelRef(q):'';
+   if(rp||dc||sk||ed)h+=`<div class="btnrow" style="justify-content:flex-start">${ed?`<button class="ghost" type="button" data-qedit="${ed}">✏️ แก้ข้อนี้</button>`:''}${sk?`<button class="ghost" type="button" data-qskip="${esc(sk)}" aria-pressed="${!!on}">${on?'↩ ยกเลิกการข้ามแนวนี้':'⏭ ข้ามคำถามแนวนี้'}</button>`:''}${rp?`<button class="ghost" type="button" data-rpt="${esc(q.card)}">⚑ รายงานเฉลยผิด</button>`:''}${dc?`<button class="ghost" type="button" data-qdel="${dc}">🗑 ลบข้อสอบข้อนี้</button>`:''}</div>`}
   return h+`</div>`;
 }
 function askHTML(id,q,pick){

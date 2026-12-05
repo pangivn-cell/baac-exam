@@ -189,3 +189,26 @@ async function undoFix(key){
   QFIX.delete(key);saveQFixLocal();toast('ยกเลิกการแก้แล้ว ข้อนี้จะกลับไปใช้เฉลยเดิมเมื่อเปิดชุดใหม่');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-unfix]');if(b)undoFix(b.dataset.unfix)});
+
+/* ---------- ผู้ตรวจ/แอดมินแก้ข้อที่เห็นอยู่ได้ทันที (คำพิมพ์ผิด ตัวเลือกผิด เฉลยผิด) ----------
+   ใช้กลไกเดียวกับการแก้เฉลย: บันทึก qfix ให้ทุกคนเห็น + แก้ต้นทางที่แก้ได้ (บัตรจากไฟล์ ชุดในคลังโจทย์กลาง) ใช้ได้กับโจทย์ทุกแหล่ง */
+async function editQDialog(q){
+  if(!q||!isMC(q))return;
+  const steps=(q.steps||[]).map(x=>Array.isArray(x)?x[0]:x).filter(Boolean);
+  const ok=await modal(`<p class="mt">แก้ข้อนี้</p><p class="src">แก้แล้วทุกคนเห็นฉบับใหม่ทันที (ข้อจากไฟล์และคลังโจทย์กลางแก้ที่ต้นทางด้วย)</p>
+    <label class="lbl" for="qe-s">โจทย์</label><textarea id="qe-s" rows="4" class="cetx">${esc(q.stem)}</textarea>
+    <label class="lbl" for="qe-c">ตัวเลือก (บรรทัดละ 1 ตัวเลือก ไม่ต้องใส่ ก ข ค ง)</label><textarea id="qe-c" rows="5" class="cetx">${esc(q.choices.join('\n'))}</textarea>
+    <label class="lbl" for="qe-a">ข้อที่ถูก (ลำดับตามบรรทัดด้านบน)</label><select id="qe-a">${q.choices.map((x,j)=>`<option value="${j}"${j===q.answer?' selected':''}>${TH[j]||j+1}. ${esc(String(x)).slice(0,50)}</option>`).join('')}</select>
+    <label class="lbl" for="qe-e">คำอธิบาย (บรรทัดละ 1 ขั้น)</label><textarea id="qe-e" rows="4" class="cetx">${esc(steps.join('\n'))}</textarea>`,[{t:'ยกเลิก'},{t:'บันทึก',cls:'primary'}]);
+  if(!ok)return;
+  const g=id=>document.getElementById(id);
+  const stem=g('qe-s').value.trim(),choices=g('qe-c').value.split('\n').map(x=>x.trim()).filter(Boolean),answer=+g('qe-a').value,st=g('qe-e').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!stem||choices.length<2||!(answer>=0&&answer<choices.length)){toast('ต้องมีโจทย์ ตัวเลือกอย่างน้อย 2 ข้อ และข้อที่ถูก','bad');return}
+  try{
+    const shared=await applyCorrection(q,{prop:{stem,choices,answer,steps:st},reason:'แก้ไขโดย'+(ME&&ME.role==='admin'?'แอดมิน':'ผู้ตรวจ'),sources:[],verdict:'edit'});
+    toast(shared?'บันทึกแล้ว · ทุกคนเห็นฉบับที่แก้':'บันทึกในเครื่องนี้แล้ว (ส่งขึ้นระบบไม่สำเร็จ)',shared?'':'bad');
+  }catch(e){toast('บันทึกไม่สำเร็จ: '+String(e&&e.code||e),'bad');return}
+  if(typeof render==='function')render();
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-qedit]');if(!b)return;e.preventDefault();
+  const q=typeof QDEL_REF!=='undefined'&&QDEL_REF.get(b.dataset.qedit);if(q)editQDialog(q)});

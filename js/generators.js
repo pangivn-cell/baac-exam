@@ -296,7 +296,7 @@ function mkMC(stem,ans,dist,steps,fmt){
   const choices=shuffle([fmt(ans),...ds]);return{kind:'mc',stem,choices,answer:choices.indexOf(fmt(ans)),steps};
 }
 function mkMCtext(stem,ans,dist,steps){const choices=shuffle([ans,...dist.slice(0,3)]);return{kind:'mc',stem,choices,answer:choices.indexOf(ans),steps}}
-function many(fn,n){const out=[],seen=new Set();let guard=0;while(out.length<n&&guard++<n*40){const q=fn(),k=q&&q.stem+(q.svg||'');if(q&&!seen.has(k)){seen.add(k);out.push(q)}}return out}
+function many(fn,n){const out=[],seen=new Set();let guard=0;while(out.length<n&&guard++<n*40){const q=fn(),k=q&&q.stem+(q.svg||'')+(q.choices||[]).slice().sort().join('|');if(q&&!seen.has(k)){seen.add(k);out.push(q)}}return out}
 
 /* ---------- อนุกรม ---------- */
 const PRIMES=[2,3,5,7,11,13,17];

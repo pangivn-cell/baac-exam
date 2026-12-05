@@ -212,6 +212,8 @@ function specRoute(c){
   if(anaS&&c.topic!==anaS.name&&!ENG_SUBJ.test(c.topic)&&!/=|อัตราส่วน|เท่ากับ|ร้อยละ|%/.test(st)&&anaQ(st,ch)){SPEC_MEMO.set(c,{sig,to:anaS.name});return anaS.name}
   /* โจทย์โอเปอเรชั่น (กำหนดให้ 5 * 4 = 21, 4 * 2 = 8 แล้ว 3 * 6 = ?) ที่ติดป้ายตรรกศาสตร์ → วิชาโอเปอเรชั่น */
   if(isGen&&/^ตรรก/.test(c.topic)&&/\d+\s*[*#@$⊕⊗◎●■▲]\s*\d+\s*=\s*\d+/.test(st)){const op=SUBJ.find(x=>x.id==='oper');if(op){SPEC_MEMO.set(c,{sig,to:op.name});return op.name}}
+  /* แบบความละเอียดแม่นยำ (เทียบข้อความ หาข้อที่เหมือน/ต่าง) ที่ติดป้ายภาษาไทย → วิชาความละเอียดแม่นยำ */
+  if(c.topic==='ภาษาไทย'&&thaiPart(c.q)===3){const ac=SUBJ.find(x=>/^ความละเอียด/.test(String(x.name).trim()));if(ac){SPEC_MEMO.set(c,{sig,to:ac.name});return ac.name}}
   /* เงื่อนไขสัญลักษณ์ที่ไม่มีเงื่อนไขให้เลย (ดึงไฟล์มาไม่ครบ) ตอบไม่ได้ ซ่อนไว้ */
   if(/เงื่อนไขสัญลักษณ์/.test(c.topic)&&!/[A-Za-zก-ฮ0-9)]\s*(?:[<>=≤≥≠≮≯≰≱]|<=|>=)\s*[A-Za-zก-ฮ0-9(]/.test(st)){SPEC_MEMO.set(c,{sig,to:'∅'});return '∅'}
   const sF=fixThai(st),bq0=SPEC_BAAC.test(t);
@@ -400,14 +402,15 @@ function thaiPart(q){
   /* ไม่ใช่ภาษาไทย 3 แบบนี้: อุปมาอุปไมย (ก : ข) · หาตัวที่แตกต่าง (ตัวเลข/อังกฤษ) */
   if(ch.filter(x=>/\S\s*:\s*\S/.test(x)).length>=3&&/:/.test(st))return -1;
   if(ch.length&&ch.every(x=>!/[ก-๙]/.test(x)))return -1;
-  if(/แตกต่างกับ(สิ่ง|ข้อความ)ที่กำหนด|ข้อใดแตกต่าง/.test(st))return -1;   /* ความละเอียดแม่นยำ */
+  if(/(แตกต่าง|เหมือน)(กับ|จาก)(สิ่ง|ข้อความ)ที่กำหนด|ข้อใดแตกต่าง/.test(st))return 3;   /* ความละเอียดแม่นยำ */
   if(/\S\s*:\s*\S/.test(st)&&/\?|…|\.{3}|_{2,}/.test(st)&&st.length<160)return -1;   /* อุปมาอุปไมยแบบ ก : ข --- ค : ? */
   if(ch.some(x=>/สรุป(แน่นอน|ได้แน่นอน)?ไม่ได้|ไม่สามารถสรุป/.test(x)))return -1;   /* เงื่อนไขภาษา */
   if(/เรียง(ลำดับ)?(ประโยค|ข้อความ)|ลำดับ(ของ)?(ข้อความ|ประโยค)|เรียงให้ได้/.test(st)||ch.filter(x=>/^[ก-ฮ]\s*[-–,]\s*[ก-ฮ]\s*[-–,]\s*[ก-ฮ]/.test(x)).length>=3)return 0;
   if(/เขียนผิด|เขียนถูก|สะกด|ถูกต้องทุกคำ|ผิดทุกคำ|คำใดเขียน|การเขียนคำ|ใช้ตัวการันต์/.test(st))return 2;
   /* ตัวเลือกเกือบเหมือนกันทุกตัว ต่างกันแค่ตัวสะกด/วรรณยุกต์ = หาคำที่เขียนผิด */
   const near=(a,b)=>{if(Math.abs(a.length-b.length)>2||a.length>120)return false;let p=[...Array(b.length+1).keys()];for(let x=1;x<=a.length;x++){const c=[x];for(let y=1;y<=b.length;y++)c[y]=Math.min(p[y]+1,c[y-1]+1,p[y-1]+(a[x-1]===b[y-1]?0:1));p=c}return p[b.length]<=3};
-  if(ch.length>=3&&ch[0].length>=15&&ch.slice(1).filter(x=>near(ch[0],x)).length>=2)return 2;
+  /* ตัวเลือกเกือบเหมือนกันทุกตัว (ประโยคยาว ต่างกันแค่ตัวอักษร/วรรณยุกต์) โดยโจทย์ไม่ได้ถามเรื่องสะกดคำ = แบบความละเอียดแม่นยำ */
+  if(ch.length>=3&&ch[0].length>=15&&!/เท่าใด|เท่าไร|อะไร|ใคร|อย่างไร|เมื่อใด/.test(st)&&ch.slice(1).filter(x=>near(ch[0],x)).length>=2)return 3;
   return 1;
 }
 function bankFor(s,all){if(s.mixOf)return s.mixOf.flatMap(id=>{const k=subjById(id);return k?bankFor(k,all):[]});

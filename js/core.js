@@ -107,6 +107,7 @@ function rebuildSubjects(){
   SUBJ_ALL=SUBJ.map(s=>({id:s.id,name:s.name,group:s.group,custom:!!s.custom}));
   for(const id of SUBJ_CFG.hide||[]){const i=SUBJ.findIndex(s=>s.id===id);if(i>=0)SUBJ.splice(i,1);const j=SPEC.findIndex(x=>x[0]===id);if(j>=0)SPEC.splice(j,1)}
   if(typeof attachLogicGen==='function')attachLogicGen();
+  if(typeof attachSpellGen==='function')attachSpellGen();
   if(typeof attachAccGen==='function')attachAccGen();   /* ตรรกศาสตร์: ตัวสร้างโจทย์ในเครื่อง (logic.js) */
   GEN_TOPICS=SUBJ.filter(s=>s.group==='gen'&&!s.child).map(s=>s.name);
   buildMix();

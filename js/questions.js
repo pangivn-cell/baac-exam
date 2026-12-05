@@ -158,7 +158,34 @@ function withCard(q,doc){
 const figCards=()=>activeCards().filter(c=>(c.figs||[]).some(id=>hasFig(id)&&!junkFig(id)&&!textFig(id)));
 /* ไฟล์ที่ “เชื่อมต่อกับรายวิชา” ไว้: บัตรของไฟล์นั้นใช้ได้กับทุกวิชาที่ผูกไว้ โดยไม่ต้องย้ายบัตร */
 const docSubsOf=id=>{const d=DOCS.find(x=>x.id===id),s=(d&&Array.isArray(d.subs))?d.subs:[],m=typeof DOC_MERGE!=='undefined'&&DOC_MERGE[id];return m&&!s.includes(m)?[...s,m]:s};
-const inSubj=(c,name)=>c.topic===name||docSubsOf(c.docId).includes(name);
+/* ---------- ข้อเกี่ยวกับ ธ.ก.ส./สินเชื่อ/ระบบธนาคาร ที่ถูกจัดไว้ในวิชาความรู้ความสามารถทั่วไป (ไฟล์ติดป้ายวิชาผิด) ----------
+   ข้อแบบนี้ควรอยู่ในความรู้เฉพาะตำแหน่ง: ย้ายตอนแสดงผลตามเนื้อหาของข้อ (ไม่แก้ข้อมูลต้นทาง)
+   โจทย์คำนวณที่แค่ใช้ ธ.ก.ส. เป็นฉากในเรื่อง (ฝากเงินแบ่งเงิน) ยังเป็นคณิตศาสตร์ · บทความยาวในวิชาภาษาไทยไม่ย้าย */
+const SPEC_BAAC=/ธ\.?\s?ก\.?\s?ส|BAAC|ธนาคารเพื่อการเกษตร|ข้อบังคับ(ธนาคาร|ฉบับที่)|ขึ้นทะเบียน(เป็น)?ลูกค้า|Smart Farmer|Bank Agent|ยุทธศาสตร์(ของ)?ธนาคาร|พพธ|ธนาคารอิสลาม|โรงรับจำนำ/i,
+  SPEC_CREDIT=/สินเชื่อ|เครดิตบูโร|NPL|หนี้ค้างชำระ|หลักประกัน|ชั้นลูกค้า|จัดชั้น(ลูกค้า|หนี้)|ผู้กู้|สัญญากู้|ขอกู้|ให้กู้|เงินกู้|กระแสเงินสด|ลูกค้า\s*S[123]|(?<![A-Za-z0-9])[57]\s?C(?![A-Za-z0-9])|e-KYC/,
+  SPEC_RATE=/M[LOR]R|อัตราดอกเบี้ย(อ้างอิง|เงินกู้|เงินฝาก|ลอยตัว|คงที่|ในระบบ)|Lending Rate|นโยบายการ(เงิน|คลัง)|เงินฝาก(ประจำ|ออมทรัพย์|กระแส)|สลากออมทรัพย์|ประเภทเงินฝาก/i;
+const SPEC_ACCT=/งบดุล|งบการเงิน|บัญชีหมวด|สมุดรายวัน|สมุดเงินสด|ผังบัญชี|เดบิต|เครดิต(?!บูโร)|รายการค้า|สินทรัพย์หมุนเวียน/;
+const SPEC_MEMO=new WeakMap();
+function specRoute(c){
+  if(!c||c.type!=='q'||!c.q)return null;
+  const sig=c.topic+'|'+String(c.q.stem||'').length+'|'+SUBJ.length,m=SPEC_MEMO.get(c);if(m&&m.sig===sig)return m.to;
+  let to=null;const st=String(c.q.stem||''),ch=(c.q.choices||[]).map(String),t=fixThai(st+' '+ch.join(' ')).replace(/\[รูป [^\]]*\]/g,' ');
+  const gen=SUBJ.find(x=>x.name===c.topic),isGen=c.topic==='อื่นๆ'||(gen&&(gen.group||gen.cat)==='gen');
+  const sF=fixThai(st),bq0=SPEC_BAAC.test(t);
+  /* ภาษาไทยแบบเติมคำในช่องว่าง: เนื้อหาเรื่องการเงินเป็นแค่บริบทของประโยค ไม่ย้าย (ยกเว้นถามเรื่อง ธ.ก.ส. ตรงๆ) */
+  const blank=c.topic==='ภาษาไทย'&&/…|\.{4,}|_{3,}/.test(st)&&!bq0;
+  if(isGen&&!blank&&(st.length<=350||bq0)){
+    const num=ch.length>=3&&ch.every(x=>/\d/.test(x)&&x.length<40),bq=bq0,cr=SPEC_CREDIT.test(t),rt=SPEC_RATE.test(t),ac=SPEC_ACCT.test(t);
+    /* ตัวเลือกเป็นตัวเลข: ย้ายเมื่อถามข้อมูล ธ.ก.ส. (อัตรา MRR/MLR, เกณฑ์ลูกค้า) · โจทย์คำนวณที่แค่เอ่ยชื่อ ธ.ก.ส. ยังเป็นคณิตศาสตร์ */
+    const nums=(sF.match(/\d[\d,.]*/g)||[]).length;
+    const move=num?(bq&&(cr||/\bM[LOR]R\b/.test(t)||nums<2)):(bq||cr||rt||ac);
+    if(move){const crS=SPEC_CREDIT.test(sF),rtS=SPEC_RATE.test(sF);
+      to=bq?(crS?'สินเชื่อ':rtS?'การเงินธนาคาร':'ความรู้ ธ.ก.ส.'):ac?'บัญชีและการเงินเบื้องต้น':cr?'สินเชื่อ':'การเงินธนาคาร'}
+  }
+  SPEC_MEMO.set(c,{sig,to});return to;
+}
+const cardTopic=c=>specRoute(c)||c.topic;
+const inSubj=(c,name)=>{const r=specRoute(c);if(r)return r===name;return c.topic===name||docSubsOf(c.docId).includes(name)};
 /* ---------- question bank: questions taken as-is from files uploaded as "ข้อสอบ/ตัวอย่างโจทย์" ---------- */
 const BUILTIN_RAW=[...(typeof BUILTIN_BANK!=='undefined'?BUILTIN_BANK:[]),...(typeof ADDSEQ_BANK!=='undefined'?ADDSEQ_BANK:[]),...(typeof AGE_BANK!=='undefined'?AGE_BANK:[]),...(typeof ANIMAL_BANK!=='undefined'?ANIMAL_BANK:[])];
 const BUILTIN_CARDS=BUILTIN_RAW.map((q,i)=>({id:'b'+i,docId:'builtin',type:'q',topic:q.topic,ansSrc:'',figs:[],q:{stem:q.stem,choices:q.choices.slice(),answer:q.answer,steps:q.steps||[]},level:q.level||0,calc:!!q.level}));   /* calc = คลังที่สร้างและตรวจเฉลยด้วยโค้ด (บวกเลข นับอายุ นับขาสัตว์) */
@@ -174,7 +201,7 @@ const figOK=id=>!DEADFIG.has(id)&&(FIGS.has(id)||PFIG.has(id)||(typeof CFIG!=='u
 const figMissing=c=>{const q=c.q||c;return [...String((q.stem||'')+' '+(q.choices||[]).join(' ')).matchAll(FIG_TOK)].some(m=>!figOK(m[1]))};
 /* ข้อความที่มีป้ายรูป → แสดงรูปจริงตรงตำแหน่งป้าย */
 const figText=(t,cls)=>esc(String(t||'')).replace(FIG_TOK,(m,id)=>figHTML(id,cls||'qfig infig'));
-const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c))};
+const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q))};
 /* ตัวเลือกเหลือแค่ตัวอักษร (ก ข ค ง) แต่ไม่มีรูปและโจทย์ไม่ได้บอกค่าของแต่ละตัวเลือก = ค่าตัวเลือกหายตอนย่อยไฟล์ ตอบไม่ได้ */
 const lostChoices=c=>{const q=c&&c.q;if(!q||!Array.isArray(q.choices)||q.choices.length<3)return false;
   if(!q.choices.every(x=>/^\s*[ก-ฮ]\s*\.?\s*$/.test(String(x))))return false;   /* ตัวเลขหลักเดียว (2 4 6 8) เป็นคำตอบจริงได้ ไม่นับ */
@@ -195,6 +222,49 @@ const spotDiff=q=>{const ch=((q&&q.choices)||[]).map(x=>String(x).trim());if(ch.
    ตัดรายการตัวเลือกออกจากโจทย์ และตัด "ก." หน้าตัวเลือก ก่อนแสดงทุกครั้ง (ไม่แก้ข้อมูลต้นทาง) · จำรหัสข้อเดิมไว้ (_k) ประวัติการทำ/การแก้เฉลยจึงไม่หลุด */
 const CH_LBL=/^\s*(?:[(]?\s*([กขคงจ]|[1-5]|[a-eA-E])\s*[.)])(?!\d)\s*/;   /* (?!\d) กันตัวเลขทศนิยม เช่น 1.5 ไม่ใช่ป้ายข้อ */
 const chNorm=t=>String(t||'').replace(CH_LBL,'').replace(/\s+/g,'').toLowerCase();
+/* ---------- ซ่อมตัวหนังสือที่เพี้ยนตอนดึงจาก PDF ----------
+   1) ฟอนต์สัญลักษณ์ (Symbol/Wingdings) ทิ้งอักขระส่วนตัว U+F0xx ไว้ แสดงเป็นสี่เหลี่ยม □ · U+F020 คือช่องว่าง
+   2) สระอำ หลุดเหลือ "า" (กำหนด → กาหนด, ทำให้ → ทาให้) · แก้เฉพาะคำที่ไม่มีทางเป็นคำจริงได้
+   ใช้ตอนแสดงผล (ไม่แก้ข้อมูลต้นทาง) และกับไฟล์ที่อัปโหลดใหม่ */
+const AM_OK=['กำหนด','จำนวน','สำคัญ','ดำเนิน','สำนัก','ตำแหน่ง','ตำบล','กำไร','ทำให้','ทำงาน','ทำการ','ทำไม','ทำความ','ทำลาย','กระทำ','คำถาม','คำตอบ','คำสั่ง','คำว่า','คำพูด','คำศัพท์',
+  'คำนวณ','คำขวัญ','สำหรับ','สำเร็จ','สำรวจ','ชำระ','จำเป็น','จำหน่าย','จำกัด','นำเข้า','นำเสนอ','นำไปสู่','ผู้นำ','แกนนำ','แนะนำ','อำนาจ','อำเภอ','อำนวย','ลำดับ','กำลัง',
+  'กำเนิด','กำกับ','กำแพง','น้ำหนัก','น้ำมัน','น้ำท่วม','ต่ำสุด','ต่ำกว่า','บำรุง','บำเหน็จ','บำบัด','ชำนาญ','ตำรวจ','สำเนา','ลำบาก','ทำนอง','ประจำปี','ประจำวัน','ประจำเดือน','ดำรง','ลำพัง'];
+const AM_MAP=Object.fromEntries(AM_OK.map(w=>[w.replace(/ำ/g,'า'),w])),AM_RE=new RegExp(Object.keys(AM_MAP).sort((x,y)=>y.length-x.length).join('|'),'g');
+const fixThai=t=>{if(t==null)return t;let s=String(t);
+  s=s.replace(//g,' ').replace(/[-�​-‏﻿]/g,'').replace(/(?<=[ก-๙])□|□(?=[ก-๙])/g,'').replace(/\r/g,'')
+    .replace(/ํ([่-๋]?)า/g,'$1ำ').replace(/([่-๋])ํา/g,'$1ำ');
+  return s.replace(AM_RE,w=>AM_MAP[w]||w).replace(/[ \t]{2,}/g,' ')};
+const garbled=t=>/[-�]|ํา/.test(String(t||''))||(AM_RE.lastIndex=0,AM_RE.test(String(t||'')));
+function fixQText(q){if(!q)return q;q.stem=fixThai(q.stem);if(Array.isArray(q.choices))q.choices=q.choices.map(x=>typeof x==='string'?fixThai(x):x);
+  if(Array.isArray(q.steps))q.steps=q.steps.map(x=>Array.isArray(x)?[fixThai(x[0]),x[1]]:typeof x==='string'?fixThai(x):x);if(q.explain)q.explain=fixThai(q.explain);
+  /* ข้อความที่กำหนดให้ ขึ้นบรรทัดใหม่ให้อ่านง่าย (เดิมติดกับคำถามเพราะมีสี่เหลี่ยมคั่นอยู่) */
+  if(typeof q.stem==='string')q.stem=q.stem.replace(SPOT_GIVEN,'$1\n➜ ');return q}
+const SPOT_GIVEN=/(ข้อใด(?:เหมือน|แตกต่าง|ต่าง)(?:กับ|จาก)(?:สิ่ง|ข้อความ)ที่กำหนด(?:ให้)?)[ \t]*(?:->|➜|→|:)?[ \t]*(?=\S)/;
+/* โจทย์ "ข้อใดเหมือน/แตกต่างกับสิ่งที่กำหนดให้" และ "ข้อใดแตกต่างจากข้ออื่น": ตรวจหลังซ่อมตัวหนังสือแล้วว่าตอบได้จริง
+   เหมือน → ตัวเลือกที่ตรงกับข้อความที่กำหนดต้องมีข้อเดียวและเป็นเฉลย · แตกต่าง → ต้องมีข้อเดียวที่ต่างและเป็นเฉลย
+   ตรวจไม่ผ่าน (ตัวหนังสือเพี้ยนจนความต่างหาย หรือมีหลายข้อที่ต่าง) = ผู้สอบตอบไม่ได้ ไม่เอามาออกข้อสอบ */
+const SPOT_Q=/ข้อใด(เหมือน|แตกต่าง|ต่าง)(กับ|จาก)(สิ่ง|ข้อความ)ที่กำหนด(ให้)?|ข้อใดแตกต่างจากข้ออื่น|ข้อใด(ไม่)?เหมือนข้ออื่น/;
+function spotBad(q0){
+  if(!q0||!Array.isArray(q0.choices)||q0.choices.length<3)return false;
+  const st=fixThai(q0.stem||''),m=st.match(SPOT_Q);if(!m)return false;
+  const ch=q0.choices.map(x=>String(x));if(ch.some(x=>/\[รูป /.test(x)))return false;   /* ตัวเลือกเป็นรูป ตรวจด้วยตัวหนังสือไม่ได้ */
+  const nz=x=>fixThai(String(x)).replace(CH_LBL,'').replace(/\s+/g,' ').trim(),c=ch.map(nz),a=q0.answer;
+  const same=/เหมือน/.test(m[0])&&!/ไม่เหมือน/.test(m[0]);
+  let given=st.slice(m.index+m[0].length).replace(/^\s*(?:->|➜|→|:)?\s*/,'').split('\n')[0].trim();
+  if(given.length<4)given='';
+  if(same){
+    if(!given)return false;
+    const hit=c.map((x,i)=>x===given?i:-1).filter(i=>i>=0);
+    if(hit.length)return !(hit.length===1&&hit[0]===a);
+    const pre=c.map((x,i)=>x.startsWith(given)?i:-1).filter(i=>i>=0);   /* ข้อความที่กำหนดถูกตัดท้าย */
+    return !pre.includes(a);
+  }
+  /* แตกต่าง: เทียบกับข้อความที่กำหนด ถ้ามี ไม่งั้นเทียบกับข้อส่วนใหญ่ */
+  const ref=given&&c.filter(x=>x===given).length>=2?given:(()=>{const n={};c.forEach(x=>n[x]=(n[x]||0)+1);const [k,v]=Object.entries(n).sort((p,q)=>q[1]-p[1])[0];return v>=2?k:null})();
+  if(!ref)return false;
+  const odd=c.map((x,i)=>x!==ref?i:-1).filter(i=>i>=0);
+  return !(odd.length===1&&odd[0]===a);
+}
 function tidyQ(q){
   if(!q||!Array.isArray(q.choices)||q.choices.length<2||!q.stem)return q;
   const ch=q.choices.map(String),lab=ch.map(x=>(x.match(CH_LBL)||[])[1]),seqs=[['ก','ข','ค','ง','จ'],['1','2','3','4','5'],['a','b','c','d','e'],['A','B','C','D','E']];
@@ -242,7 +312,7 @@ function thaiPart(q){
 }
 function bankFor(s,all){if(s.mixOf)return s.mixOf.flatMap(id=>{const k=subjById(id);return k?bankFor(k,all):[]});
   if(s.child==='thai'){const t=SUBJ.find(x=>x.id==='thai');return t?bankFor(t,all).filter(c=>thaiPart(c.q)===s.thaiPart):[]}
-  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s);return b.filter(c=>ids.has(c.docId)||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
+  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s),g=(s.group||s.cat)==='gen';return b.filter(c=>(ids.has(c.docId)&&!(g&&specRoute(c)))||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
 /* คลังที่แบ่งระดับไว้ (นับอายุ นับขาสัตว์ บวกเลข): หยิบเฉพาะข้อระดับเดียวกับที่ตัวสร้างโจทย์ใช้ ข้อที่ไม่มีระดับใช้ได้ทุกระดับ */
 const atLevel=(pool,level)=>{if(!level)return pool;const t=new Set(tierMix(level,99).map(x=>x.t));return pool.filter(c=>!c.level||t.has(c.level))};
 /* ---------- ภาษาอังกฤษ 4 ส่วน (แบบข้อสอบ ธ.ก.ส./ก.พ.): Conversation · Structure/Grammar · Vocabulary · Reading ----------
@@ -281,7 +351,7 @@ function bankQ(c,s){
   const q=withCard({kind:'mc',stem:c.q.stem,choices:lf?lf.choices:c.q.choices.slice(),...(lf?{keepOrder:true}:{}),answer:c.q.answer,steps:(c.q.steps||[]).map(t=>[t,'']),card:c.id,
     fig:lf?lf.stemFig:(c.figs||[]).filter(id=>!junkFig(id))[0]||'',viz:c.q.viz||null,orig:true,calc:!!c.calc,topic:c.topic,sub:s.id,subName:s.name},null);
   if(lf)q.fig=lf.stemFig;   /* รูปตัวเลือกแสดงในปุ่มแล้ว ไม่ซ้ำเหนือโจทย์ */
-  q.ansAI=c.ansSrc==='AI';if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);return q;
+  fixQText(q);q.ansAI=c.ansSrc==='AI';if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);return q;
 }
 /* without AI: questions straight from the bank (+ the local generator for subjects that have one) */
 /* วิชากลุ่ม (คณิตศาสตร์ / การคิดวิเคราะห์ ฯลฯ): สุ่มวิชาย่อยทีละก้อน แล้วใช้ตัวสร้างของวิชานั้น

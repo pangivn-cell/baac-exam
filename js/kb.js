@@ -510,7 +510,8 @@ const PUA={0xF700:0x0E10,0xF701:0x0E34,0xF702:0x0E35,0xF703:0x0E36,0xF704:0x0E37
 function tidy(t){
   return t.replace(/[-]/g,c=>String.fromCharCode(PUA[c.charCodeAt(0)]||c.charCodeAt(0)))
     .replace(/ํา/g,'ำ').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').replace(/\r/g,'')
-    .replace(/[ \t ]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+    .replace(/[ \t ]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim()
+    .split('\n').map(l=>typeof fixThai==='function'?fixThai(l):l).join('\n');   /* สี่เหลี่ยมจากฟอนต์สัญลักษณ์ + สระอำหลุด (questions.js) */
 }
 /* a page needs the AI to read its image when the text layer is empty, has control chars, or tone marks came out as digits */
 function badText(raw){

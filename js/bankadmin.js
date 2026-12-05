@@ -17,6 +17,7 @@ function baWhy(c){
   if(typeof spotBad==='function'&&spotBad(c.q))return 'ข้อจับผิดที่ตัวเลือกเหมือนกันหลายข้อ ตอบไม่ได้';
   if(typeof badAnaQ==='function'&&badAnaQ(c.q))return 'อุปมาอุปไมยที่ตัวเลือกไม่ตรงกับช่องที่ถาม';
   if(typeof dupChoices==='function'&&dupChoices(c))return 'ตัวเลือกซ้ำกัน';
+  if(typeof emptyQ==='function'&&emptyQ(c.q,c.figs))return 'โจทย์ว่าง ไม่มีเนื้อโจทย์';
   if(typeof specRoute==='function'&&specRoute(c)==='∅')return 'เงื่อนไขสัญลักษณ์ที่ไม่มีเงื่อนไขให้';
   return '';
 }

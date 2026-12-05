@@ -76,7 +76,8 @@ async function poolTake(s,level,k){
     if(typeof placeholderQ==='function'&&placeholderQ(q))continue;   /* โจทย์ที่ AI ลอกตัวอย่างรูปแบบมา (ตัวเลือก1..4) */
     if((isAnaS&&!anaForm(q))||(d._read&&anaForm(q)))continue;
     if(typeof wrongLang==='function'&&wrongLang(q,s.name))continue;
-    if(typeof badAnaQ==='function'&&badAnaQ(q))continue;   /* อุปมาอุปไมยที่ตัวเลือกไม่ตรงกับช่องที่ถาม */
+    if(typeof badAnaQ==='function'&&badAnaQ(q))continue;
+    if(typeof emptyQ==='function'&&emptyQ(q))continue;   /* โจทย์ว่าง เหลือแค่ชื่อวิชา */   /* อุปมาอุปไมยที่ตัวเลือกไม่ตรงกับช่องที่ถาม */
     if(typeof noPassage==='function'&&noPassage(q))continue;   /* อ้างถึงบทความแต่ไม่มีบทความ ตอบไม่ได้ */   /* ภาษาอังกฤษในวิชาที่สอบเป็นภาษาไทย (AI ในเครื่องเขียนมา) */
     const key=qKey(q),done=(d.used&&d.used[key])||[];
     if(seen.has(key)||POOL.used.has(key)||qMastered(q)||(typeof QHIDE!=='undefined'&&QHIDE['k:'+key])||(q.card&&typeof SKIPT!=='undefined'&&SKIPT['c:'+q.card])||(typeof ME!=='undefined'&&ME&&done.includes(ME.uid)))continue;seen.add(key);

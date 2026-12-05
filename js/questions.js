@@ -166,6 +166,17 @@ const SPEC_BAAC=/ธ\.?\s?ก\.?\s?ส|BAAC|ธนาคารเพื่อก
   SPEC_RATE=/M[LOR]R|อัตราดอกเบี้ย(อ้างอิง|เงินกู้|เงินฝาก|ลอยตัว|คงที่|ในระบบ)|Lending Rate|นโยบายการ(เงิน|คลัง)|เงินฝาก(ประจำ|ออมทรัพย์|กระแส)|สลากออมทรัพย์|ประเภทเงินฝาก/i;
 const SPEC_ACCT=/งบดุล|งบการเงิน|บัญชีหมวด|สมุดรายวัน|สมุดเงินสด|ผังบัญชี|เดบิต|เครดิต(?!บูโร)|รายการค้า|สินทรัพย์หมุนเวียน/;
 const SPEC_MEMO=new WeakMap();
+/* โจทย์ว่าง: เหลือแค่ชื่อวิชา/ป้าย ("เงื่อนไขภาษา :") หรือเลขข้อกับเฉลย ("12.ค") ไม่มีเนื้อโจทย์ ไม่มีรูป ตอบไม่ได้
+   ("ข้อใดถูกต้อง" ที่ตัวเลือกเป็นข้อความเต็ม ยังตอบได้ ไม่นับ) */
+function emptyQ(q,figs){
+  if(!q||typeof q.stem!=='string'||q.stem.length>80)return false;
+  if(/\[รูป /.test(q.stem)||q.viz||q.svg||q.fig||(figs&&figs.length))return false;
+  let t=q.stem;for(const n of SUBJ.map(x=>x.name).concat(SUBJ.map(x=>x.disp||'')).filter(Boolean).sort((a,b)=>b.length-a.length))t=t.split(n).join('');
+  t=t.replace(/ข้อที่\s*\d*|^\s*ข้อ\s*\d*/g,'').replace(/^\s*\d+\s*[.)]\s*[ก-ง]?\s*$/,'').replace(/[\s:：.\-–_()…]/g,'');
+  if(t.length>=4)return false;
+  const ch=(q.choices||[]).map(x=>String(x).trim());
+  return !t||ch.every(x=>x.length<=3);
+}
 /* อุปมาอุปไมยที่ตัวเลือกไม่ตรงกับช่องที่ถาม (AI เขียนตัวเลือกเป็นประโยคบรรยายยาวๆ แทนคำตอบสั้นๆ) = ตอบไม่ได้ ไม่เอามาออก
    ถามช่องเดียว (ก : ข :: ค : ?) → ตัวเลือกต้องเป็นคำ/วลีสั้น ไม่มี ":" · ถามคู่ (? : ?) → ตัวเลือกต้องเป็นคู่ "ก : ข" */
 function badAnaQ(q){
@@ -219,7 +230,7 @@ const figOK=id=>!DEADFIG.has(id)&&(FIGS.has(id)||PFIG.has(id)||(typeof CFIG!=='u
 const figMissing=c=>{const q=c.q||c;return [...String((q.stem||'')+' '+(q.choices||[]).join(' ')).matchAll(FIG_TOK)].some(m=>!figOK(m[1]))};
 /* ข้อความที่มีป้ายรูป → แสดงรูปจริงตรงตำแหน่งป้าย */
 const figText=(t,cls)=>esc(String(t||'')).replace(FIG_TOK,(m,id)=>figHTML(id,cls||'qfig infig'));
-const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q))};
+const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q)&&!emptyQ(c.q,c.figs))};
 /* ตัวเลือกเหลือแค่ตัวอักษร (ก ข ค ง) แต่ไม่มีรูปและโจทย์ไม่ได้บอกค่าของแต่ละตัวเลือก = ค่าตัวเลือกหายตอนย่อยไฟล์ ตอบไม่ได้ */
 const lostChoices=c=>{const q=c&&c.q;if(!q||!Array.isArray(q.choices)||q.choices.length<3)return false;
   if(!q.choices.every(x=>/^\s*[ก-ฮ]\s*\.?\s*$/.test(String(x))))return false;   /* ตัวเลขหลักเดียว (2 4 6 8) เป็นคำตอบจริงได้ ไม่นับ */
@@ -525,7 +536,7 @@ const avoidFor=s=>Object.values(QLOG).filter(e=>e.sub===s.id&&e.st).sort((a,b)=>
 
 /* one place that turns a subject into questions: local generator, AI from cards, AI general, or a mix */
 /* ทุกชุดผ่านตัวแก้เฉลย (qfix.js): ข้อที่เคยถูกแย้งและแก้แล้ว ได้ฉบับแก้ทุกครั้ง */
-async function makeItems(s,level,n,o={}){return mixAll((typeof fixAll==='function'?fixAll:x=>x)(await makeItems1(s,level,n,o)).filter(q=>!badAnaQ(q)))}
+async function makeItems(s,level,n,o={}){return mixAll((typeof fixAll==='function'?fixAll:x=>x)(await makeItems1(s,level,n,o)).filter(q=>!badAnaQ(q)&&!emptyQ(q)))}
 /* ---------- สลับตำแหน่งตัวเลือก: ทุกครั้งที่โจทย์ถูกหยิบมาแสดง ตำแหน่งคำตอบที่ถูกจะไม่ซ้ำกับครั้งก่อน ----------
    จำตำแหน่งคำตอบครั้งล่าสุดของแต่ละข้อไว้ในเครื่อง (สูงสุด 4000 ข้อ)
    ไม่สลับข้อที่ลำดับตัวเลือกมีความหมาย: "ถูกทุกข้อ / ไม่มีข้อใดถูก / ทั้ง ก และ ข / ข้อ 1 และ 2"

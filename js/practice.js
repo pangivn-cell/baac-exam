@@ -581,27 +581,33 @@ function wireAsk(id,q,pick){
 var SIDE_OPEN=null;
 function renderSide(){
   if(!SIDE_OPEN)SIDE_OPEN=Object.assign({gen:false,spec:false},P.sideOpen||{});
-  const btn=(s,f,sub)=>{
+  const btn=(s,f,sub,car)=>{
     const adm=typeof isReviewerMe==='function'&&isReviewerMe();
     const canSide=s.doc?(adm||!(DOCS.find(x=>x.id===s.doc)||{}).central):adm;
     const acts=s.id!=='specall'&&!s.mixOf&&canSide?`<span class="seditx" role="button" tabindex="0" data-srenameside="${esc(s.id)}" title="แก้ไขชื่อวิชา" aria-label="แก้ไขชื่อวิชา ${esc(s.name)}">✏️</span><span class="sdelx" role="button" tabindex="0" data-sdelside="${esc(s.id)}" title="ลบวิชานี้และข้อมูลทั้งหมด" aria-label="ลบวิชา ${esc(s.name)}">🗑</span>`:'';
     const cur=subjById(P.subject),on=VIEW==='practice'&&(s.id===P.subject||(!!cur&&!!cur.child&&cur.child===s.id&&!sub));
-    return `<button class="subj${sub?' ssub':''}" data-s="${s.id}" aria-current="${on}" title="${esc(subjDisp(s))}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(subjDisp(s))}</span>${aiTag(s)}${acts}</button>`;
+    return `<button class="subj${sub?' ssub':''}" data-s="${s.id}" aria-current="${on}" title="${esc(subjDisp(s))}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(subjDisp(s))}</span>${aiTag(s)}${acts}${car||''}</button>`;
   };
   /* หมวดทั่วไป: วิชาหลัก (กลุ่มคณิต ภาษาไทย ภาษาอังกฤษ) แล้วตามด้วยวิชาย่อยเยื้องเข้าไป · วิชาอื่นที่ไม่อยู่ในกลุ่มต่อท้าย */
   const top=[...SUBJ_MIX.filter(m=>!m.parent),...SUBJ.filter(s=>s.group==='gen'&&!s.child&&!s.parent)];
-  const genHTML=top.map(r=>btn(r,false)+subjKids(r).map(k=>btn(k,false,true)).join('')).join('');
+  /* วิชาย่อยแสดงทีละวิชาหลัก (ลูกศรข้างชื่อ) · ค่าเริ่มต้น = วิชาหลักของวิชาที่ทำอยู่ */
+  if(SIDE_OPEN.sub===undefined){const rt=subjRoot(subj());SIDE_OPEN.sub=rt&&subjKids(rt).length?rt.id:null}
+  const genHTML=top.map(r=>{const ks=subjKids(r),op=SIDE_OPEN.sub===r.id;
+    return btn(r,false,false,ks.length?`<span class="sxcar" role="button" tabindex="0" data-sx="${esc(r.id)}" aria-expanded="${op}" aria-label="${op?'ย่อ':'แสดง'}วิชาย่อยของ ${esc(subjDisp(r))}">${op?'▾':'▸'}</span>`:'')+(op?ks.map(k=>btn(k,false,true)).join(''):'')}).join('');
   const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec');
   const grp=(g,label,list,extra,html)=>`<div class="sgrp"><button class="ghead" data-g="${g}" aria-expanded="${!!SIDE_OPEN[g]}"><span class="gl">${label}</span><span class="gc">${list.length}</span><span class="caret" aria-hidden="true">▾</span></button>
     <div class="gbody" ${SIDE_OPEN[g]?'':'hidden'}>${extra||''}<div class="slist">${html||list.map(x=>btn(x,g==='spec')).join('')}</div>${g==='spec'?'<p class="src ddnone" hidden>ไม่พบหัวข้อที่ค้นหา</p>':''}</div></div>`;
   document.getElementById('subjects').innerHTML=grp('gen','ความรู้ความสามารถทั่วไป',gen,'',genHTML)+grp('spec',SPEC_LABEL,spec,`<input class="tx" type="search" id="ddq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" autocomplete="off" aria-label="ค้นหาหัวข้อ${SPEC_LABEL}">`);
-  document.querySelectorAll('#subjects .ghead').forEach(h=>h.onclick=()=>{const g=h.dataset.g;SIDE_OPEN[g]=!SIDE_OPEN[g];P.sideOpen=SIDE_OPEN;save();renderSide();if(g==='spec'&&SIDE_OPEN.spec){const q=document.getElementById('ddq');if(q)q.focus()}});
+  document.querySelectorAll('#subjects .ghead').forEach(h=>h.onclick=()=>{const g=h.dataset.g,was=!!SIDE_OPEN[g];/* เปิดได้ทีละหมวด: เปิดหมวดนี้แล้วย่อหมวดอื่น */document.querySelectorAll('#subjects .ghead').forEach(x=>SIDE_OPEN[x.dataset.g]=false);SIDE_OPEN[g]=!was;P.sideOpen=SIDE_OPEN;save();renderSide();if(g==='spec'&&SIDE_OPEN.spec){const q=document.getElementById('ddq');if(q)q.focus()}});
   const dq=document.getElementById('ddq');
   if(dq){dq.oninput=()=>{const q=dq.value.trim().toLowerCase();let n=0;dq.parentElement.querySelectorAll('.subj[data-f]').forEach(b=>{const ok=!q||b.dataset.f.includes(q);b.hidden=!ok;if(ok)n++});dq.parentElement.querySelector('.ddnone').hidden=n>0};
     dq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=[...dq.parentElement.querySelectorAll('.subj[data-f]')].find(b=>!b.hidden);if(f)f.click()}}}
-  document.querySelectorAll('#subjects .subj[data-s]').forEach(b=>b.onclick=()=>{
-    P.subject=b.dataset.s;if(spec.some(s=>s.id===P.subject))P.lastSpec=P.subject;
+  document.querySelectorAll('#subjects .subj[data-s]').forEach(b=>b.onclick=e=>{
+    const cx=e&&e.target.closest&&e.target.closest('[data-sx]');
+    if(cx){e.stopPropagation();SIDE_OPEN.sub=SIDE_OPEN.sub===cx.dataset.sx?null:cx.dataset.sx;P.sideOpen=SIDE_OPEN;save();renderSide();return}
+    P.subject=b.dataset.s;{const rt=subjRoot(subjById(P.subject));if(rt&&subjKids(rt).length)SIDE_OPEN.sub=rt.id;else if(!(subjById(P.subject)||{}).parent)SIDE_OPEN.sub=null;P.sideOpen=SIDE_OPEN}if(spec.some(s=>s.id===P.subject))P.lastSpec=P.subject;
     save();if(VIEW!=='practice')setView('practice');renderSide();start(true)});
+  document.querySelectorAll('#subjects [data-sx]').forEach(c=>c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();c.click()}});
   document.getElementById('count').value=String(P.count);
   document.getElementById('mode-now').setAttribute('aria-pressed',P.mode==='now');
   document.getElementById('mode-end').setAttribute('aria-pressed',P.mode==='end');

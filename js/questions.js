@@ -166,11 +166,17 @@ const SPEC_BAAC=/ธ\.?\s?ก\.?\s?ส|BAAC|ธนาคารเพื่อก
   SPEC_RATE=/M[LOR]R|อัตราดอกเบี้ย(อ้างอิง|เงินกู้|เงินฝาก|ลอยตัว|คงที่|ในระบบ)|Lending Rate|นโยบายการ(เงิน|คลัง)|เงินฝาก(ประจำ|ออมทรัพย์|กระแส)|สลากออมทรัพย์|ประเภทเงินฝาก/i;
 const SPEC_ACCT=/งบดุล|งบการเงิน|บัญชีหมวด|สมุดรายวัน|สมุดเงินสด|ผังบัญชี|เดบิต|เครดิต(?!บูโร)|รายการค้า|สินทรัพย์หมุนเวียน/;
 const SPEC_MEMO=new WeakMap();
+const anaQ=(st,ch)=>{st=String(st);return /\S\s*:\s*\S/.test(st)&&/\?/.test(st)&&st.length<160&&(ch.filter(x=>/\S\s*:\s*\S/.test(x)).length>=2||/:\s*\?|\?\s*:/.test(st))};
 function specRoute(c){
   if(!c||c.type!=='q'||!c.q)return null;
   const sig=c.topic+'|'+String(c.q.stem||'').length+'|'+SUBJ.length,m=SPEC_MEMO.get(c);if(m&&m.sig===sig)return m.to;
   let to=null;const st=String(c.q.stem||''),ch=(c.q.choices||[]).map(String),t=fixThai(st+' '+ch.join(' ')).replace(/\[รูป [^\]]*\]/g,' ');
   const gen=SUBJ.find(x=>x.name===c.topic),isGen=c.topic==='อื่นๆ'||(gen&&(gen.group||gen.cat)==='gen');
+  /* อุปมาอุปไมย (ก : ข --- ? : ?) ที่ติดป้ายวิชาอื่น (เงื่อนไขสัญลักษณ์ ภาษาไทย คณิต ตาราง) → ย้ายไปวิชาอุปมาอุปไมย */
+  const anaS=isGen&&SUBJ.find(x=>/อุปมา/.test(x.name)&&(x.group||x.cat)==='gen');
+  if(anaS&&c.topic!==anaS.name&&!ENG_SUBJ.test(c.topic)&&!/=|อัตราส่วน|เท่ากับ|ร้อยละ|%/.test(st)&&anaQ(st,ch)){SPEC_MEMO.set(c,{sig,to:anaS.name});return anaS.name}
+  /* เงื่อนไขสัญลักษณ์ที่ไม่มีเงื่อนไขให้เลย (ดึงไฟล์มาไม่ครบ) ตอบไม่ได้ ซ่อนไว้ */
+  if(/เงื่อนไขสัญลักษณ์/.test(c.topic)&&!/[A-Za-zก-ฮ0-9)]\s*(?:[<>=≤≥≠≮≯≰≱]|<=|>=)\s*[A-Za-zก-ฮ0-9(]/.test(st)){SPEC_MEMO.set(c,{sig,to:'∅'});return '∅'}
   const sF=fixThai(st),bq0=SPEC_BAAC.test(t);
   /* ภาษาไทยแบบเติมคำในช่องว่าง: เนื้อหาเรื่องการเงินเป็นแค่บริบทของประโยค ไม่ย้าย (ยกเว้นถามเรื่อง ธ.ก.ส. ตรงๆ) */
   const blank=c.topic==='ภาษาไทย'&&/…|\.{4,}|_{3,}/.test(st)&&!bq0;
@@ -294,8 +300,12 @@ function tidyQ(q){
   const labeled=seqs.some(sq=>lab.every((l,i)=>l===sq[i]));
   const base=labeled?ch.map(x=>x.replace(CH_LBL,'').trim()):ch,want=new Set(base.map(chNorm));
   const lines=String(q.stem).split('\n');let hit=0;
-  const keep=lines.filter(ln=>{const m=ln.match(CH_LBL);if(!m)return true;const t=chNorm(ln);
-    const ok=t&&[...want].some(w=>w===t||(t.length>=4&&w.startsWith(t)));if(ok)hit++;return !ok});
+  const isCh=t=>t&&[...want].some(w=>w===t||(t.length>=4&&w.startsWith(t)));
+  const keep=lines.filter(ln=>{const m=ln.match(CH_LBL);if(!m)return true;
+    /* หลายตัวเลือกในบรรทัดเดียว (ก. สน ข. ด้าย ค. แทง) แยกทีละส่วนแล้วเทียบ */
+    const parts=ln.split(/\s+(?=[ก-จ]\s*[.)]\s)/);
+    if(parts.length>=2){const ok=parts.every(p=>isCh(chNorm(p)));if(ok)hit+=parts.length;return !ok}
+    const ok=isCh(chNorm(ln));if(ok)hit++;return !ok});
   const cut=hit>=2&&keep.join('').trim().length>=4;
   if(!labeled&&!cut)return q;
   if(!q._k)q._k=qKey(q);if(!q.origKey)q.origKey=q._k;

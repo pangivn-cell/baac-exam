@@ -1091,10 +1091,11 @@ function renderMockDone(el){
     <div class="anal"><p class="lbl">วิเคราะห์ราย${M.cat==='spec'?'หัวข้อ':'วิชา'}</p>${M.groups.map(barRow).join('')}</div>
     ${swHTML(sw)}
     ${M.viol.length?`<details class="vlog"><summary>บันทึกการออกนอกหน้าสอบ (${M.viol.length} ครั้ง)</summary><ol>${M.viol.map(v=>`<li>นาทีที่ ${fmtClock((v.at-M.startAt)/1000)} · ${esc(v.reason)}</li>`).join('')}</ol></details>`:''}
-    <div class="btnrow"><button class="primary" id="mnew">สอบชุดใหม่</button><button class="ghost" id="mhist">ดูประวัติสอบ</button></div>
-    <div class="review"><div class="revhead"><p class="lbl">เฉลยรายข้อ (กดเพื่อดูเฉลยและถาม AI)</p><label><input type="checkbox" id="onlywrong"> เฉพาะข้อที่ผิด</label></div>
+    <div class="btnrow mnewrow"><button class="primary big" id="mnew">🔄 สอบชุดใหม่</button><button class="ghost" id="mhist">ดูประวัติสอบ</button></div>
+    <details class="revwrap"><summary><svg class="dd" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 5l6 6 6-6M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> ดูเฉลยรายข้อ ${n} ข้อ (ถูก ${M.score} · ผิด/ไม่ได้ตอบ ${n-M.score})</summary>
+    <div class="review"><div class="revhead"><p class="lbl">กดแต่ละข้อเพื่อดูเฉลยและถาม AI</p><label><input type="checkbox" id="onlywrong"> เฉพาะข้อที่ผิด</label></div>
     ${M.items.map((q,j)=>{const p=M.picks[j],ok=p===q.answer;return `<details data-j="${j}" data-ok="${ok?1:0}"><summary><span>ข้อ ${j+1}: ${esc(qLabel(q))}</span><span class="${ok?'o':'x'}">${p==null?'ไม่ได้ตอบ':ok?'ถูก':'ผิด'}</span></summary><div class="body"></div></details>`}).join('')}
-    </div></div>`);
+    </div></details></div>`);
   document.getElementById('mnew').onclick=()=>{M=null;saveM();renderMock()};
   document.getElementById('mhist').onclick=()=>setView('hist');
   document.getElementById('onlywrong').onchange=e=>el.querySelectorAll('.review details').forEach(d=>d.hidden=e.target.checked&&d.dataset.ok==='1');

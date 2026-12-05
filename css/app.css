@@ -231,6 +231,14 @@ fieldset.cheat p{margin:0}
 .vlog{width:100%;text-align:left;font-size:14px}
 .vlog ol{margin:6px 0 0;padding-left:22px}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+/* ผลสอบจริง: เฉลยรายข้อพับไว้ กดลูกศรเพื่อเปิด · ปุ่มสอบชุดใหม่เด่น */
+.mnewrow{justify-content:center}.mnewrow .primary.big{font-size:18px;padding:14px 34px;min-width:min(260px,100%)}
+.revwrap{width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.revwrap>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 14px;font-weight:600;color:var(--accent)}
+.revwrap>summary::-webkit-details-marker{display:none}
+.revwrap .dd{flex:none;transition:transform .2s}
+.revwrap[open] .dd{transform:rotate(180deg)}
+.revwrap>.review{padding:0 12px 12px}
 .revhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .revhead label{font-size:14px;color:var(--ink-2);display:flex;gap:6px;align-items:center}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}

@@ -18,10 +18,16 @@ function syncDocSubjects(){
     /* วิชาจากไฟล์ที่ถูกรวมเข้าวิชาอื่นแล้ว (ซ่อนจากเมนูของทุกคนผ่าน config) */
     if(!d.show||hid.has(d.id)||(SUBJ_CFG.hide||[]).includes('doc_'+d.id)||seen.has(docKey(d)))continue;
     /* ชื่อซ้ำกับวิชาที่มีอยู่ (เช่น "คณิตทั่วไป" = "คณิตศาสตร์ทั่วไป"): รวมเข้าวิชานั้นเป็นค่าเริ่มต้น ข้อสอบในไฟล์นับเป็นของวิชานั้น */
-    {const nm=d.label||docBase(d),al=(SUBJ_CFG.alias||{})[nm],tops=new Set(CARDS.filter(c=>c.docId===d.id).map(c=>c.topic)),one=tops.size===1?[...tops][0]:null;
-      /* หรือข้อทั้งไฟล์เป็นหัวข้อของวิชาที่มีอยู่วิชาเดียว (เช่น ไฟล์ชื่อตัวเลขที่ข้อทั้งหมดเป็นอุปมาอุปมัย) */
-      const tg=SUBJ.find(s=>!s.doc&&(s.name===al||subjNorm(s.name)===subjNorm(nm)))||(one&&(d.group||'spec')==='gen'&&SUBJ.find(s=>!s.doc&&s.group==='gen'&&s.name===one));if(tg){DOC_MERGE[d.id]=tg.name;SUBJ_REDIRECT['doc_'+d.id]=tg.id;SUBJ_NAME_MAP[nm]=tg.name;continue}}
-seen.add(docKey(d));
+    {const nm=d.label||docBase(d),al=(SUBJ_CFG.alias||{})[nm],cs=CARDS.filter(c=>c.docId===d.id),cnt=new Map();
+      for(const c of cs)cnt.set(c.topic,(cnt.get(c.topic)||0)+1);
+      const [mt,mn]=[...cnt].sort((a,b)=>b[1]-a[1])[0]||[],major=mt&&mn>=cs.length*.8?mt:null,ms=major&&SUBJ.find(s=>!s.doc&&s.group==='gen'&&s.name===major);
+      /* หรือข้อเกือบทั้งไฟล์ (80%+) เป็นหัวข้อของวิชาที่มีอยู่วิชาเดียว */
+      const tg=SUBJ.find(s=>!s.doc&&(s.name===al||subjNorm(s.name)===subjNorm(nm)))||((d.group||'spec')==='gen'&&ms);
+      if(tg){DOC_MERGE[d.id]=tg.name;SUBJ_REDIRECT['doc_'+d.id]=tg.id;SUBJ_NAME_MAP[nm]=tg.name;continue}
+      /* ชื่อไฟล์ไม่มีความหมาย (เช่น 491953771_9582139101870749_..._n จากรูปที่โหลดมา): ไม่ตั้งเป็นวิชา
+         แต่ละข้อไปอยู่ตามหัวข้อของข้อนั้นเอง (inSubj ใช้ topic) */
+      if(/^[\d_\s-]+n?$/i.test(nm)||/^\d{8,}_\d{8,}/.test(nm)){const top=mt&&SUBJ.find(s=>!s.doc&&s.name===mt);if(top)SUBJ_REDIRECT['doc_'+d.id]=top.id;continue}}
+    seen.add(docKey(d));
     SUBJ.push({id:'doc_'+d.id,name:d.label||docBase(d),desc:'',ai:true,group:d.group||'spec',doc:d.id});
   }
   /* วิชาจากไฟล์เพิ่งเข้า SUBJ: จัดเข้ากลุ่มวิชาอีกครั้ง (เช่น ความละเอียดแม่นยำ → กลุ่มคณิต) */

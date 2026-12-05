@@ -265,6 +265,24 @@ function spotBad(q0){
   const odd=c.map((x,i)=>x!==ref?i:-1).filter(i=>i>=0);
   return !(odd.length===1&&odd[0]===a);
 }
+/* ชื่อสมมุติแบบ "นาย ก" "สาขา ข" "ร้าน A" ในโจทย์ที่ AI สร้าง ทำให้สับสนกับตัวเลือก ก ข ค ง
+   เปลี่ยนเป็นชื่อสมมุติที่เป็นคำจริง (ตัวเดียวกันได้ชื่อเดียวกันทั้งข้อ: โจทย์ ตัวเลือก เฉลย) · ไม่แตะข้อสอบจริงจากคลัง */
+const LN_PEOPLE_M=['สมชาย','วิชัย','ธนากร','ประเสริฐ','สมศักดิ์','อนันต์','ชัยวัฒน์'],LN_PEOPLE_F=['มาลี','สุดา','อรุณี','วันเพ็ญ','ศิริพร','จันทร์เพ็ญ','พรทิพย์'],
+  LN_PLACE=['หนองบัว','ทุ่งทอง','บ้านนา','โพธิ์ทอง','ดอนแก้ว','ห้วยทราย','นาดี'],LN_BIZ=['สมใจ','รุ่งเรือง','มีสุข','ทองดี','แสงทอง','เจริญผล','ศรีสุข'];
+const LN_RE=/(นางสาว|นาย|นาง|เด็กชาย|เด็กหญิง|สาขา|หมู่บ้าน|โรงเรียน|ตำบล|ร้าน|บริษัท|โรงงาน|ฟาร์ม|สหกรณ์|ทีม|แผนก|กลุ่ม)\s?([ก-ฮ]|[A-F])(?![ก-๙A-Za-z0-9])/g;
+function renameLetters(q){
+  if(!q||q.orig)return q;
+  const all=[q.stem,...(q.choices||[]),...(q.steps||[]).flat(),q.explain].filter(x=>typeof x==='string').join('\n');
+  LN_RE.lastIndex=0;if(!LN_RE.test(all))return q;
+  if(!q._k)q._k=qKey(q);if(!q.origKey)q.origKey=q._k;   /* ชื่อสุ่มใหม่ทุกครั้ง: จำรหัสข้อเดิมไว้ ประวัติการทำไม่หลุด */
+  const map=new Map(),used=new Set();
+  const pick=(pre)=>{const L=/^(นาย|เด็กชาย)$/.test(pre)?LN_PEOPLE_M:/^(นาง|นางสาว|เด็กหญิง)$/.test(pre)?LN_PEOPLE_F:/^(สาขา|หมู่บ้าน|โรงเรียน|ตำบล)$/.test(pre)?LN_PLACE:LN_BIZ;
+    const n=shuffle(L.slice()).find(x=>!used.has(x))||L[0];used.add(n);return n};
+  const sub=t=>typeof t==='string'?t.replace(LN_RE,(m,pre,l)=>{const k=pre+'|'+l;if(!map.has(k))map.set(k,pick(pre));return pre+map.get(k)}):t;
+  q.stem=sub(q.stem);if(Array.isArray(q.choices))q.choices=q.choices.map(sub);
+  if(Array.isArray(q.steps))q.steps=q.steps.map(x=>Array.isArray(x)?x.map(sub):sub(x));if(q.explain)q.explain=sub(q.explain);
+  return q;
+}
 function tidyQ(q){
   if(!q||!Array.isArray(q.choices)||q.choices.length<2||!q.stem)return q;
   const ch=q.choices.map(String),lab=ch.map(x=>(x.match(CH_LBL)||[])[1]),seqs=[['ก','ข','ค','ง','จ'],['1','2','3','4','5'],['a','b','c','d','e'],['A','B','C','D','E']];

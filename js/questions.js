@@ -283,8 +283,13 @@ function renameLetters(q){
   if(Array.isArray(q.steps))q.steps=q.steps.map(x=>Array.isArray(x)?x.map(sub):sub(x));if(q.explain)q.explain=sub(q.explain);
   return q;
 }
+const CH_REF=/(ตอบ|ข้อ|ตัวเลือก|ทั้ง)\s*[ก-จ](?![ก-๙])/;
+/* ตัวเลือกแบบ "ตอบ ก. ถ้าข้อสรุปทั้งสองถูก" (ข้อสอบเงื่อนไขสัญลักษณ์/ภาษา): ตัด "ตอบ ก." ออก และล็อกลำดับตัวเลือกไว้ ไม่ให้สลับ */
+const ANS_LBL=/^\s*ตอบ\s*([ก-จ])\s*[.)]?\s*/;
 function tidyQ(q){
   if(!q||!Array.isArray(q.choices)||q.choices.length<2||!q.stem)return q;
+  {const lb=q.choices.map(x=>(String(x).match(ANS_LBL)||[])[1]);
+    if(lb.every((l,i)=>l===TH[i])){if(!q._k)q._k=qKey(q);if(!q.origKey)q.origKey=q._k;q.choices=q.choices.map(x=>String(x).replace(ANS_LBL,''));q.keepOrder=true}}
   const ch=q.choices.map(String),lab=ch.map(x=>(x.match(CH_LBL)||[])[1]),seqs=[['ก','ข','ค','ง','จ'],['1','2','3','4','5'],['a','b','c','d','e'],['A','B','C','D','E']];
   const labeled=seqs.some(sq=>lab.every((l,i)=>l===sq[i]));
   const base=labeled?ch.map(x=>x.replace(CH_LBL,'').trim()):ch,want=new Set(base.map(chNorm));
@@ -508,6 +513,8 @@ const ORDER_WORDS=/ทุกข้อ|ไม่มีข้อ|ไม่มี�
 function canMix(q){
   if(!q||q.keepOrder||q.chSvg||(q.kind&&q.kind!=='mc')||!Array.isArray(q.choices)||q.choices.length<2||!(q.answer>=0&&q.answer<q.choices.length))return false;
   if(q.choices.some(c=>ORDER_WORDS.test(String(c))||/^\s*[กขคง1-4]\s*\.?\s*$/.test(String(c))))return false;
+  /* ตัวเลือกที่อ้างถึงตัวเลือกอื่นด้วยตัวอักษร (ข้อ ก. และ ข. · ตอบ ก. · ทั้งข้อ ก) สลับแล้วความหมายเพี้ยน */
+  if(q.choices.some(c=>CH_REF.test(String(c))))return false;
   const st=(q.steps||[]).map(x=>Array.isArray(x)?x[0]:x).join(' ');
   return !/(ตอบ|ข้อ|ตัวเลือก)\s*[กขคง](?![ก-๙])|(^|[\s(])[กขคง]\s*\.\s/.test(st);
 }

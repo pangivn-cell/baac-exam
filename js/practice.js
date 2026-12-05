@@ -774,11 +774,13 @@ function renderAISetView(){
 const MKEY='exam-mock-v1',MSKEY='exam-mock-set';
 const CATS={gen:'ความรู้ความสามารถทั่วไป',spec:'ความรู้เฉพาะตำแหน่งงานสินเชื่อ'};
 const MOCK_N=[20,40,60,80,100],MOCK_MIN=[15,30,45,60,90,120];
-const MOCK_MIX=[['math',.22],['series',.12],['ineq',.15],['logic',.12],['dir',.06],['data',.08],['spatial',.07],['thai',.1],['eng',.08]];
+/* สัดส่วนข้อสอบจริงอยู่ที่ MOCK_GEN (ใต้ mockMins) */
 let SPEC_TOPICS=SPEC.map(x=>x[1]);
 function refreshSpecTopics(){SPEC_TOPICS=SPEC.map(x=>x[1])}
-let MS={cat:'gen',n:40,min:60,custom:60,limit:3,action:'warn',pick:{gen:[],spec:[]}};
+let MS={cat:'gen',n:80,min:90,custom:60,limit:3,action:'warn',pick:{gen:[],spec:[]}};
 try{const s=JSON.parse(localStorage.getItem(MSKEY)||'null');if(s)MS={...MS,...s}}catch(e){}
+/* ค่าเริ่มต้นใหม่ของสอบจริงหมวดทั่วไป 80 ข้อ 1 ชม. 30 นาที: ปรับให้ทุกเครื่องหนึ่งครั้ง (ภายหลังเปลี่ยนเองได้) */
+if(MS.v!==2){MS.v=2;if(MS.cat==='gen'||!MS.cat){MS.n=80;MS.min=90}try{localStorage.setItem(MSKEY,JSON.stringify(MS))}catch(e){}}
 const saveMS=()=>{try{localStorage.setItem(MSKEY,JSON.stringify(MS))}catch(e){}};
 try{M=JSON.parse(localStorage.getItem(MKEY)||'null');if(!M||!['run','done'].includes(M.status)||!Array.isArray(M.items))M=null;else M.filling=false}catch(e){M=null}
 const saveM=()=>{try{if(M)localStorage.setItem(MKEY,JSON.stringify(M));else localStorage.removeItem(MKEY)}catch(e){}};
@@ -790,7 +792,7 @@ function mockOK(s,useAI){return bankFor(s).length>0||(s.figOnly&&!LOCAL[s.id]?us
 const mockPicked=cat=>{const ids=new Set(mockSubjs(cat).map(x=>x.id));return (MS.pick[cat]||[]).filter(id=>ids.has(id))};
 function pickPlan(n,ids){
   /* ทุกวิชาที่เลือกอยู่ในสัดส่วนข้อสอบจริง → ใช้สัดส่วนนั้น · มีวิชาอื่นปน → แบ่งเท่ากัน */
-  const w=new Map(MOCK_MIX),real=ids.every(id=>w.has(id));
+  const w=new Map(MOCK_GEN.map(([id,x])=>[id[0]==='@'?(SUBJ.find(s=>s.group==='gen'&&!s.child&&String(s.name).startsWith(id.slice(1)))||{}).id:id,x])),real=ids.every(id=>w.has(id));
   const raw=ids.map(id=>({id,x:real?w.get(id):1}));const tot=raw.reduce((a,r)=>a+r.x,0);
   raw.forEach(r=>{r.x=n*r.x/tot;r.k=Math.floor(r.x)});
   let left=n-raw.reduce((a,r)=>a+r.k,0);
@@ -799,10 +801,14 @@ function pickPlan(n,ids){
 }
 const mockMins=()=>MS.min==='custom'?Math.max(1,Math.min(300,Math.round(+MS.custom||60))):+MS.min;
 
+/* สัดส่วนข้อสอบจริงหมวดความรู้ความสามารถทั่วไป (80 ข้อ) · '@ชื่อ' = วิชาที่แอดมินเพิ่มซึ่งชื่อขึ้นต้นด้วยคำนั้น
+   ตั้งจำนวนข้ออื่นจะเทียบสัดส่วนจาก 80 · วิชาที่ออกไม่ได้ตอนนี้ (เช่น ไม่มี AI และไม่มีคลัง) แบ่งจำนวนให้วิชาอื่น */
+const MOCK_GEN=[['series',5],['math',5],['data',5],['ineq',10],['@อุปมา',5],['logic',5],['spatial',5],
+  ['thai_order',5],['thai_read',10],['eng_conv',5],['eng_gram',5],['eng_vocab',5],['eng_read',10]];
 function genPlan(n,useAI){
-  /* วิชาที่แอดมินซ่อนไว้ (ไม่อยู่ใน SUBJ) ข้ามไป ไม่ให้ทั้งชุดล้ม */
-  const ok=id=>{const s=SUBJ.find(x=>x.id===id);return !!s&&mockOK(s,useAI)};
-  const mix=MOCK_MIX.filter(([id])=>ok(id)),tot=mix.reduce((a,[,w])=>a+w,0);
+  const rid=id=>id[0]==='@'?(SUBJ.find(s=>s.group==='gen'&&!s.child&&String(s.name).startsWith(id.slice(1)))||{}).id:id;
+  const ok=id=>{const s=id&&SUBJ.find(x=>x.id===id);return !!s&&mockOK(s,useAI)};
+  const mix=MOCK_GEN.map(([id,w])=>[rid(id),w]).filter(([id])=>ok(id)),tot=mix.reduce((a,[,w])=>a+w,0);
   const raw=mix.map(([id,w])=>({id,x:n*w/tot}));raw.forEach(r=>r.k=Math.floor(r.x));
   let left=n-raw.reduce((a,r)=>a+r.k,0);
   [...raw].sort((a,b)=>(b.x-b.k)-(a.x-a.k)).forEach(r=>{if(left>0){r.k++;left--}});
@@ -1033,8 +1039,8 @@ function mockPickHTML(ai){
 function renderSetup(el){
   const ai=!!activeAI(),opt=(v,t,cur)=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`;
   const note=MS.cat==='gen'
-    ?(ai?'<p class="catnote">คณิตศาสตร์ อนุกรม เงื่อนไขสัญลักษณ์ เงื่อนไขภาษา ภาษาไทย และภาษาอังกฤษ (ไทยและอังกฤษสร้างโดย AI) ระดับความยากเท่าข้อสอบจริง</p>'
-        :'<p class="catnote warn">ยังไม่ได้ตั้งค่า AI จึงมีเฉพาะคณิตศาสตร์ อนุกรม เงื่อนไขสัญลักษณ์ และเงื่อนไขภาษา ตั้งค่า AI ในแถบซ้ายเพื่อเพิ่มภาษาไทยและภาษาอังกฤษ</p>')
+    ?(ai?'<p class="catnote">แบบข้อสอบจริง 80 ข้อ: คณิตศาสตร์/การคิดวิเคราะห์ 40 (อนุกรม 5 · คณิตทั่วไป 5 · ตาราง 5 · เงื่อนไขสัญลักษณ์ 10 · อุปมาอุปไมย 5 · เงื่อนไขภาษา 5 · มิติสัมพันธ์ 5) · ภาษาไทย 15 (เรียงประโยค 5 · บทความ/สรุปใจความ 10) · ภาษาอังกฤษ 25 (Conversation 5 · Grammar 5 · Vocabulary 5 · Reading 10) · ตั้งจำนวนข้ออื่นจะเทียบสัดส่วนเดียวกัน</p>'
+        :'<p class="catnote">แบบข้อสอบจริง 80 ข้อ: คณิตศาสตร์/การคิดวิเคราะห์ 40 · ภาษาไทย 15 · ภาษาอังกฤษ 25</p><p class="catnote warn">ยังไม่ได้ตั้งค่า AI: ภาษาไทยส่วนเรียงประโยคต้องใช้ AI จึงข้ามไป และแบ่งจำนวนข้อให้วิชาอื่นแทน ตั้งค่า AI ในแถบซ้ายเพื่อให้ครบตามแบบข้อสอบจริง</p>')
     :`<p class="catnote">${SPEC_TOPICS.join(' · ')}</p><p class="catnote warn">${!ai?'หมวดนี้ต้องใช้ AI สร้างข้อสอบ ตั้งค่า AI ในแถบซ้ายก่อน':activeCards().some(c=>SPEC_TOPICS.includes(c.topic))?`ออกข้อสอบจากบัตรความรู้ ${activeCards().filter(c=>SPEC_TOPICS.includes(c.topic)).length} ใบที่ AI ย่อยจากเอกสารในคลัง เน้นเรื่องที่ยังไม่เคยถามและที่เคยตอบผิด หัวข้อที่ยังไม่มีบัตร AI ใช้หลักการทั่วไป`:DOCS.length?`AI ใช้เอกสาร ${DOCS.length} ไฟล์ในคลังความรู้ประกอบ ข้อที่มาจากเอกสารจะมีอ้างอิงหน้า หัวข้อที่เอกสารไม่ครอบคลุม AI ใช้ความรู้ทั่วไป`:'ยังไม่มีเอกสารในคลังความรู้ AI สร้างจากความรู้ทั่วไป ตัวเลขหรือระเบียบเฉพาะของ ธ.ก.ส. อาจไม่ตรงกับปัจจุบัน อัปโหลดเอกสารได้ที่เมนูคลังความรู้'}</p>`;
   el.innerHTML=`<div class="form">
     <div class="field"><span class="fl" id="mcat-l">วิชา</span><div class="seg segbig" role="group" aria-labelledby="mcat-l"><button data-cat="gen" aria-pressed="${MS.cat==='gen'}">${CATS.gen}</button><button data-cat="spec" aria-pressed="${MS.cat==='spec'}">${CATS.spec}</button></div></div>

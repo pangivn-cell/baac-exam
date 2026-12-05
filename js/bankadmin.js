@@ -18,6 +18,7 @@ function baWhy(c){
   if(typeof badAnaQ==='function'&&badAnaQ(c.q))return 'อุปมาอุปไมยที่ตัวเลือกไม่ตรงกับช่องที่ถาม';
   if(typeof dupChoices==='function'&&dupChoices(c))return 'ตัวเลือกซ้ำกัน';
   if(typeof emptyQ==='function'&&emptyQ(c.q,c.figs))return 'โจทย์ว่าง ไม่มีเนื้อโจทย์';
+  if(typeof ansInStem==='function'&&ansInStem(c.q))return 'คำตอบอยู่ในโจทย์ (โจทย์ไม่มีคำถาม)';
   if(typeof noPassage==='function'&&noPassage(c.q)&&!(c.figs||[]).length)return 'อ้างถึงรูป/บทความแต่ไม่มีแนบมา (แนบรูปแล้วจะกลับมาใช้ได้)';
   if(typeof specRoute==='function'&&specRoute(c)==='∅')return 'เงื่อนไขสัญลักษณ์ที่ไม่มีเงื่อนไขให้';
   return '';

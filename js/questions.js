@@ -168,6 +168,18 @@ const SPEC_ACCT=/งบดุล|งบการเงิน|บัญชีห�
 const SPEC_MEMO=new WeakMap();
 /* โจทย์ว่าง: เหลือแค่ชื่อวิชา/ป้าย ("เงื่อนไขภาษา :") หรือเลขข้อกับเฉลย ("12.ค") ไม่มีเนื้อโจทย์ ไม่มีรูป ตอบไม่ได้
    ("ข้อใดถูกต้อง" ที่ตัวเลือกเป็นข้อความเต็ม ยังตอบได้ ไม่นับ) */
+/* คำตอบอยู่ในโจทย์: โจทย์เป็นประโยคบอกเล่า (ตอนย่อยไฟล์ คำถามหายเหลือแต่ข้อความเฉลย) ไม่มีคำถามเลย
+   แต่มีข้อความของคำตอบอยู่ในโจทย์ และไม่มีตัวเลือกอื่นอยู่ในโจทย์ → ไม่ได้วัดอะไร ไม่เอามาออก */
+const ASK_WORD=/\?|？|ใด|อะไร|เท่าไร|เท่าใด|กี่|ไหน|ใคร|อย่างไร|หรือไม่|ทำไม|จง|โปรด|เลือก|เติม(?:คำ|ข้อความ|ช่อง)|หา(?:ค่า|ว่า)|คือ\s*$|_{2,}|…|\.{3}|\(\s*\)|[:：]\s*$|which|what|how|who|when|where|why|choose|select|complete/i;
+function ansInStem(q){
+  if(!q||!Array.isArray(q.choices)||!(q.answer>=0)||q.choices.length<3)return false;
+  const st=fixThai(String(q.stem||'')).replace(/\s+/g,' ');
+  if(st.length<15||ASK_WORD.test(st))return false;
+  const norm=x=>fixThai(String(x)).replace(/^[ก-ง]\s*[.)]\s*/,'').replace(/\s+/g,' ').trim();
+  const ch=q.choices.map(norm),a=ch[q.answer];
+  if(!a||a.length<2||(!/\d/.test(a)&&a.length<4))return false;
+  return st.includes(a)&&ch.every((c,i)=>i===q.answer||!c||!st.includes(c));
+}
 function emptyQ(q,figs){
   if(!q||typeof q.stem!=='string'||q.stem.length>80)return false;
   if(/\[รูป /.test(q.stem)||q.viz||q.svg||q.fig||(figs&&figs.length))return false;
@@ -234,7 +246,7 @@ const figOK=id=>!DEADFIG.has(id)&&(FIGS.has(id)||PFIG.has(id)||(typeof CFIG!=='u
 const figMissing=c=>{const q=c.q||c;return [...String((q.stem||'')+' '+(q.choices||[]).join(' ')).matchAll(FIG_TOK)].some(m=>!figOK(m[1]))};
 /* ข้อความที่มีป้ายรูป → แสดงรูปจริงตรงตำแหน่งป้าย */
 const figText=(t,cls)=>esc(String(t||'')).replace(FIG_TOK,(m,id)=>figHTML(id,cls||'qfig infig'));
-const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!(c.figs||[]).some(id=>DEADFIG.has(id))&&!fakeFigQ(c.q)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q)&&!emptyQ(c.q,c.figs))};
+const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!(c.figs||[]).some(id=>DEADFIG.has(id))&&!fakeFigQ(c.q)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q)&&!ansInStem(c.q)&&!emptyQ(c.q,c.figs))};
 /* ตัวเลือกเหลือแค่ตัวอักษร (ก ข ค ง) แต่ไม่มีรูปและโจทย์ไม่ได้บอกค่าของแต่ละตัวเลือก = ค่าตัวเลือกหายตอนย่อยไฟล์ ตอบไม่ได้ */
 const lostChoices=c=>{const q=c&&c.q;if(!q||!Array.isArray(q.choices)||q.choices.length<3)return false;
   if(!q.choices.every(x=>/^\s*[ก-ฮ]\s*\.?\s*$/.test(String(x))))return false;   /* ตัวเลขหลักเดียว (2 4 6 8) เป็นคำตอบจริงได้ ไม่นับ */
@@ -265,9 +277,27 @@ const AM_OK=['กำหนด','จำนวน','สำคัญ','ดำเน
   /* เพิ่ม 2026-12-06 จากการไล่คลังจริง (ไม่ใส่คำที่รูปผิดไปซ้ำคำจริง เช่น ตารา/ตาราง ซ้า/ซ้าย ย้า/ย้าย ระบา/ระบาด ผู้ค้า) */
   'สำนึก','สำรอง','ประจำ','คำขอ','ทำหน้าที่','จำนอง','คำนึง','นำเงิน','ดำริ','นำมาใช้','คำกล่าว','น้ำตา','กำพร้า','จำนำ','ลำธาร','กำจัด','นำส่ง','ลำต้น','ธำรง','กำนัน','จำแนก','ตำหนิ','ทำบุญ','คำอธิบาย','กำมะถัน','จำต้อง','ค้ำประกัน','สำนวน','จำลอง','จำเลย','จำคุก','ตำนาน','ลำเลียง','คำแนะนำ','คำร้อง','คำพิพากษา','สำราญ','ชำรุด','ทำเนียบ'];
 const AM_MAP=Object.fromEntries(AM_OK.map(w=>[w.replace(/ำ/g,'า'),w])),AM_RE=new RegExp(Object.keys(AM_MAP).sort((x,y)=>y.length-x.length).join('|'),'g');
+/* นิคหิตของ "ำ" กลายเป็นช่องว่างตอนแปลง PDF: "ก าหนด" "น ้า" · ไม่มีคำไทยขึ้นต้นด้วย า
+   ไม่มีวรรณยุกต์ → ำ เสมอ · มีวรรณยุกต์กำกวม (ถ ้า = ถ้า, น ้า = น้ำ) → ดูคำรอบข้าง ไม่แน่ใจให้เป็น า แค่ลบช่องว่าง */
+function spAm(m,c,tone,off,str){
+  if(!tone)return c+'ำ';
+  const before=str.slice(Math.max(0,off-8),off),after=str.slice(off+m.length,off+m.length+8),am=c+tone+'ำ',aa=c+tone+'า';
+  const k=c+tone;let useAm=false;
+  if(k==='น้'||k==='ต่')useAm=true;
+  else if(k==='ซ้'||k==='ย้')useAm=!/^ย/.test(after);
+  else if(k==='ค้')useAm=/^(ประกัน|จุน|ชู)/.test(after);
+  else if(k==='ล้')useAm=/เหลื่อม$|หลื่อม$/.test(before)||/^(หน้า|ค่า|เลิศ|ยุค|สมัย)/.test(after);
+  else if(k==='ม่')useAm=/ส$/.test(before)&&/^เสมอ/.test(after);
+  else if(k==='ด่')useAm=/ดื่ม$/.test(before);
+  else if(k==='ร่')useAm=/^(รวย|เรียน|ไห้|ลา)/.test(after);
+  else if(k==='ช้')useAm=/^ใจ/.test(after)||/ชอก$/.test(before);
+  else if(k==='ห้')useAm=/^หั่น/.test(after);
+  else if(k==='ค่')useAm=/^คืน/.test(after)||/(ตอน|หัว|ยาม)$/.test(before);
+  return useAm?am:aa;
+}
 const fixThai=t=>{if(t==null)return t;let s=String(t);
   s=s.replace(//g,' ').replace(/[-�​-‏﻿]/g,'').replace(/(?<=[ก-๙])□|□(?=[ก-๙])/g,'').replace(/\r/g,'')
-    .replace(/ํ([่-๋]?)า/g,'$1ำ').replace(/([่-๋])ํา/g,'$1ำ');
+    .replace(/ํ([่-๋]?)า/g,'$1ำ').replace(/([่-๋])ํา/g,'$1ำ').replace(/([ก-ฮ])[ \t]+([่-๋]?)า/g,spAm);
   return s.replace(AM_RE,w=>AM_MAP[w]||w).replace(/[ \t]{2,}/g,' ')};
 const garbled=t=>/[-�]|ํา/.test(String(t||''))||(AM_RE.lastIndex=0,AM_RE.test(String(t||'')));
 function fixQText(q){if(!q)return q;q.stem=fixThai(q.stem);if(ANA_FAKEFIG.test(q.stem||''))q.stem=q.stem.replace(/\s*\[รูป \d{1,3}\]\s*/g,' :: ');if(Array.isArray(q.choices))q.choices=q.choices.map(x=>typeof x==='string'?fixThai(x):x);
@@ -564,7 +594,7 @@ const avoidFor=s=>Object.values(QLOG).filter(e=>e.sub===s.id&&e.st).sort((a,b)=>
 
 /* one place that turns a subject into questions: local generator, AI from cards, AI general, or a mix */
 /* ทุกชุดผ่านตัวแก้เฉลย (qfix.js): ข้อที่เคยถูกแย้งและแก้แล้ว ได้ฉบับแก้ทุกครั้ง */
-async function makeItems(s,level,n,o={}){return mixAll((typeof fixAll==='function'?fixAll:x=>x)(await makeItems1(s,level,n,o)).filter(q=>!badAnaQ(q)&&!emptyQ(q)))}
+async function makeItems(s,level,n,o={}){return mixAll((typeof fixAll==='function'?fixAll:x=>x)(await makeItems1(s,level,n,o)).filter(q=>!badAnaQ(q)&&!emptyQ(q)&&!ansInStem(q)))}
 /* ---------- สลับตำแหน่งตัวเลือก: ทุกครั้งที่โจทย์ถูกหยิบมาแสดง ตำแหน่งคำตอบที่ถูกจะไม่ซ้ำกับครั้งก่อน ----------
    จำตำแหน่งคำตอบครั้งล่าสุดของแต่ละข้อไว้ในเครื่อง (สูงสุด 4000 ข้อ)
    ไม่สลับข้อที่ลำดับตัวเลือกมีความหมาย: "ถูกทุกข้อ / ไม่มีข้อใดถูก / ทั้ง ก และ ข / ข้อ 1 และ 2"

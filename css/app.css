@@ -314,8 +314,10 @@ nav.subjects{gap:14px}
 .vz svg{width:100%;max-width:480px;height:auto;align-self:center;color:var(--ink)}
 .vzg{stroke:var(--line);stroke-width:1}.vza{stroke:var(--ink-2);stroke-width:1.2}
 .vzl{fill:var(--ink-2);font:12px var(--f-body)}.vzv{fill:var(--ink);font:600 11px var(--f-body)}.vzp{fill:var(--ink);font:600 13px var(--f-body);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
-.vzt{overflow-x:auto}.vz table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
-.vz th,.vz td{border:1px solid var(--line);padding:6px 10px;text-align:left}.vz th{background:var(--accent-soft)}.vz td.n{text-align:right}
+/* ตาราง: กว้างตามเนื้อหา ไม่ยืดเต็มจอ */
+.vz.tb{align-self:flex-start;width:fit-content;max-width:100%}
+.vzt{overflow-x:auto}.vz table{border-collapse:collapse;width:auto;font-size:14px;font-variant-numeric:tabular-nums}
+.vz th,.vz td{border:1px solid var(--line);padding:6px 14px;text-align:left}.vz td.n{white-space:nowrap}.vz th{background:var(--accent-soft)}.vz td.n{text-align:right}
 .vzleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;justify-content:center}.vzleg.col{flex-direction:column;justify-content:center}
 .vzleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .vzpie{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}.vzpie svg{max-width:200px}

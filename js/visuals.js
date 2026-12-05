@@ -38,7 +38,7 @@ function cleanViz(v){
 function renderViz(v){
   if(!v)return '';
   const cap=v.title?`<figcaption>${esc(v.title)}</figcaption>`:'';
-  if(v.type==='table')return `<figure class="vz">${cap}<div class="vzt"><table><thead><tr>${v.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((c,i)=>`<td${i&&/^[-+\d.,%?]+$/.test(c)?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></figure>`;
+  if(v.type==='table')return `<figure class="vz tb">${cap}<div class="vzt"><table><thead><tr>${v.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r=>`<tr>${r.map((c,i)=>`<td${i&&/^[-+\d.,%?]+$/.test(c)?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></figure>`;
   if(v.type==='bar'||v.type==='line'){
     const W=380,H=230,L=46,B=34,T=14,Rr=10,all=v.series.flatMap(s=>s.values),mx=Math.max(1,...all),mn=Math.min(0,...all);
     const step=(()=>{const r=(mx-mn)/4,p=10**Math.floor(Math.log10(r||1));return [1,2,2.5,5,10].map(k=>k*p).find(s=>s>=r)||r})();

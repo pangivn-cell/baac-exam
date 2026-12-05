@@ -38,8 +38,95 @@ function opMC(stem,ans,traps,steps){
   const st=steps.filter(x=>!gone.some(v=>String(x[0]).includes(`ตัวลวง ${v}:`)));
   const choices=shuffle([ans,...use].map(nf));return{kind:'mc',stem,choices,answer:choices.indexOf(nf(ans)),steps:st,numBal:true};
 }
+/* ---------- แบบข้อสอบจริง: ให้ตัวอย่าง 2 บรรทัด (เช่น 3 * 2 = 11, 3 * 8 = 17) แล้วถาม 4 * 9 = ? ----------
+   ผู้สอบต้องหากติกาเอง · ตรวจด้วยโค้ดว่าทุกกติกาในชุด OPP ที่ตรงกับตัวอย่าง ให้คำตอบเดียวกันเสมอ (ไม่มีทางตีความได้สองแบบ)
+   ถ้าสองบรรทัดยังกำกวม ให้ตัวอย่างบรรทัดที่สามเพิ่ม · ระดับ 4+ มีถามตัวที่หายไป เช่น 5 * ? = 24 */
+const OPP=(()=>{const L=[],add=(lv,t,d,f,s)=>L.push({lv,t,d,f,s});
+  for(let p=2;p<=5;p++){
+    add(1,`${p}a + b`,`นำตัวหน้าคูณ ${p} แล้วบวกตัวหลัง`,(a,b)=>p*a+b,(a,b)=>`${p} × ${a} + ${b}`);
+    add(1,`a + ${p}b`,`ตัวหน้าบวกกับตัวหลังคูณ ${p}`,(a,b)=>a+p*b,(a,b)=>`${a} + ${p} × ${b}`);
+    add(1,`${p}a − b`,`นำตัวหน้าคูณ ${p} แล้วลบตัวหลัง`,(a,b)=>p*a-b,(a,b)=>`${p} × ${a} − ${b}`);
+    add(1,`${p}(a + b)`,`นำสองตัวบวกกัน แล้วคูณ ${p}`,(a,b)=>p*(a+b),(a,b)=>`${p} × (${a} + ${b})`);
+    for(let q=2;q<=5;q++)if(q!==p)add(3,`${p}a + ${q}b`,`ตัวหน้าคูณ ${p} บวกตัวหลังคูณ ${q}`,(a,b)=>p*a+q*b,(a,b)=>`${p} × ${a} + ${q} × ${b}`);
+  }
+  for(let k=1;k<=9;k++){
+    add(1,`a × b + ${k}`,`นำสองตัวคูณกัน แล้วบวก ${k}`,(a,b)=>a*b+k,(a,b)=>`${a} × ${b} + ${k}`);
+    add(1,`a × b − ${k}`,`นำสองตัวคูณกัน แล้วลบ ${k}`,(a,b)=>a*b-k,(a,b)=>`${a} × ${b} − ${k}`);
+    add(1,`a + b + ${k}`,`นำสองตัวบวกกัน แล้วบวก ${k}`,(a,b)=>a+b+k,(a,b)=>`${a} + ${b} + ${k}`);
+  }
+  add(2,'a² + b','ตัวหน้ายกกำลังสอง แล้วบวกตัวหลัง',(a,b)=>a*a+b,(a,b)=>`${a}² + ${b} = ${a*a} + ${b}`);
+  add(2,'a² − b','ตัวหน้ายกกำลังสอง แล้วลบตัวหลัง',(a,b)=>a*a-b,(a,b)=>`${a}² − ${b} = ${a*a} − ${b}`);
+  add(2,'a + b²','ตัวหน้าบวกกับตัวหลังยกกำลังสอง',(a,b)=>a+b*b,(a,b)=>`${a} + ${b}² = ${a} + ${b*b}`);
+  add(2,'b² − a','ตัวหลังยกกำลังสอง แล้วลบตัวหน้า',(a,b)=>b*b-a,(a,b)=>`${b}² − ${a} = ${b*b} − ${a}`);
+  add(2,'a × b + a','นำสองตัวคูณกัน แล้วบวกตัวหน้า',(a,b)=>a*b+a,(a,b)=>`${a} × ${b} + ${a}`);
+  add(2,'a × b + b','นำสองตัวคูณกัน แล้วบวกตัวหลัง',(a,b)=>a*b+b,(a,b)=>`${a} × ${b} + ${b}`);
+  add(2,'a × b − a','นำสองตัวคูณกัน แล้วลบตัวหน้า',(a,b)=>a*b-a,(a,b)=>`${a} × ${b} − ${a}`);
+  add(2,'a × b − b','นำสองตัวคูณกัน แล้วลบตัวหลัง',(a,b)=>a*b-b,(a,b)=>`${a} × ${b} − ${b}`);
+  add(3,'a² + b²','ยกกำลังสองทั้งสองตัวแล้วบวกกัน',(a,b)=>a*a+b*b,(a,b)=>`${a}² + ${b}² = ${a*a} + ${b*b}`);
+  add(3,'a² − b²','ยกกำลังสองทั้งสองตัวแล้วลบกัน',(a,b)=>a*a-b*b,(a,b)=>`${a}² − ${b}² = ${a*a} − ${b*b}`);
+  add(3,'(a + b)²','บวกกันก่อน แล้วยกกำลังสอง',(a,b)=>(a+b)**2,(a,b)=>`(${a} + ${b})² = ${a+b}²`);
+  add(3,'(a − b)²','ลบกันก่อน แล้วยกกำลังสอง',(a,b)=>(a-b)**2,(a,b)=>`(${a} − ${b})² = ${a-b}²`);
+  add(3,'a × b + a + b','นำสองตัวคูณกัน แล้วบวกทั้งสองตัวเพิ่ม',(a,b)=>a*b+a+b,(a,b)=>`${a} × ${b} + ${a} + ${b}`);
+  add(3,'a × b − (a + b)','นำสองตัวคูณกัน แล้วลบผลบวกของสองตัว',(a,b)=>a*b-a-b,(a,b)=>`${a} × ${b} − (${a} + ${b})`);
+  add(3,'a × (a + b)','ตัวหน้าคูณกับผลบวกของสองตัว',(a,b)=>a*(a+b),(a,b)=>`${a} × (${a} + ${b}) = ${a} × ${a+b}`);
+  add(3,'2 × a × b','นำสองตัวคูณกัน แล้วคูณ 2',(a,b)=>2*a*b,(a,b)=>`2 × ${a} × ${b}`);
+  return L})();
+/* กติกาที่ตรงกับทุกบรรทัดตัวอย่าง (ค้นทั้งชุด ไม่ใช่แค่ระดับนี้ เพราะผู้สอบอาจคิดกติกาไหนก็ได้) */
+/* ชุดตรวจความกำกวม: กติกาที่ผู้สอบอาจคิดได้ รวมแบบมีค่าคงที่บวก/ลบ (เช่น 2a + b − 3, a × b + a − 4) */
+const OPPX=(()=>{const F=OPP.map(r=>r.f);
+  for(let k=-9;k<=9;k++){if(!k)continue;
+    for(let p=0;p<=5;p++)for(let q=0;q<=5;q++)if(p+q&&(p<2||q<2))F.push((a,b)=>p*a+q*b+k);
+    for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++)F.push((a,b)=>a*b+p*a+q*b+k);
+    F.push((a,b)=>a*a+b+k,(a,b)=>a*a-b+k,(a,b)=>a+b*b+k,(a,b)=>b*b-a+k,(a,b)=>a*a+b*b+k,(a,b)=>a*a-b*b+k,(a,b)=>(a+b)**2+k,(a,b)=>(a-b)**2+k,(a,b)=>2*a*b+k,(a,b)=>a*(a+b)+k,(a,b)=>a*a+k,(a,b)=>b*b+k)}
+  for(let p=0;p<=5;p++)for(let q=0;q<=5;q++)if(p+q)F.push((a,b)=>p*a+q*b);
+  for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++)F.push((a,b)=>a*b+p*a+q*b);
+  F.push((a,b)=>a*a,(a,b)=>b*b,(a,b)=>a*a*b,(a,b)=>a*b*b);
+  return F.map(f=>({f}))})();
+const oppFit=ex=>OPPX.filter(r=>ex.every(([a,b,v])=>r.f(a,b)===v));
+function genOperPat(lv){
+  /* เลือกระดับกติกาก่อน (กติกาเชิงเส้นมีหลายค่าพารามิเตอร์ ถ้าสุ่มจากทั้งชุดจะออกแต่แบบง่าย) */
+  const tier=lv<=1?1:lv===2?rnd([1,2,2]):rnd([1,2,3,3]),pool=OPP.filter(r=>r.lv===tier);
+  const hi=lv<=1?9:lv<=3?9:12,miss=lv>=4&&Math.random()<.35;
+  for(let tries=0;tries<200;tries++){
+    const r=rnd(pool),pair=()=>[ri(1,hi),ri(1,hi)];
+    const ex=[];for(let i=0;i<3;i++){let [a,b]=pair();if(i===1&&Math.random()<.25)a=ex[0][0];ex.push([a,b,r.f(a,b)])}
+    let [x,y]=pair();
+    if(ex.some(e=>e[2]<0||e[2]>400))continue;
+    if(ex.some((e,i)=>ex.some((g,j)=>j<i&&g[0]===e[0]&&g[1]===e[1]))||ex.some(e=>e[0]===x&&e[1]===y))continue;
+    const ans=r.f(x,y);if(ans<0||ans>400)continue;
+    /* ใช้ 2 บรรทัดถ้าพอ ไม่พอค่อยเพิ่มเป็น 3 */
+    let use=null;
+    for(const k of[2,3]){const fit=oppFit(ex.slice(0,k));
+      const ok=miss?fit.every(f=>{const s=[];for(let m=1;m<=20;m++)if(f.f(x,m)===ans)s.push(m);return s.length===1&&s[0]===y}):new Set(fit.map(f=>f.f(x,y))).size===1;
+      if(ok){use=k;break}}
+    if(!use)continue;
+    const E=ex.slice(0,use);
+    /* ตัวลวง: กติกาที่ตรงแค่บรรทัดแรก (ลืมตรวจบรรทัดอื่น) · คูณ/บวกตรงๆ */
+    const half=OPP.filter(f=>f.f(E[0][0],E[0][1])===E[0][2]&&!E.every(([a,b,v])=>f.f(a,b)===v));
+    const hv=miss?null:half.map(f=>f.f(x,y)).find(v=>v!==ans&&v>=0);
+    const hr=hv!=null?half.find(f=>f.f(x,y)===hv):null;
+    const ask=miss?`${x} * ? = ${ans}`:`${x} * ${y} = ?`;
+    const stem=`${E.map(([a,b,v])=>`${a} * ${b} = ${v}`).join('\n')}\n${ask}`;
+    const [a0,b0,v0]=E[0];
+    const base=`บรรทัดแรก ${a0} * ${b0} = ${v0}: ลองคิดพื้นฐานก่อน ${a0} + ${b0} = ${a0+b0}, ${a0} × ${b0} = ${a0*b0}, ${a0}² = ${a0*a0}, ${b0}² = ${b0*b0}`;
+    const steps=[
+      [base,(()=>{const c=[[`${a0} + ${b0}`,a0+b0],[`${a0} × ${b0}`,a0*b0],[`${a0}²`,a0*a0],[`${b0}²`,b0*b0]].sort((x,y)=>Math.abs(x[1]-v0)-Math.abs(y[1]-v0))[0],d=v0-c[1];
+        return `${c[0]} = ${c[1]} ใกล้ ${v0} ที่สุด${d?` ขาด/เกินอยู่ ${d>0?'+':'−'}${Math.abs(d)} แล้วดูว่า ${Math.abs(d)} เกี่ยวกับ ${a0} หรือ ${b0} หรือเป็นค่าคงที่`:' พอดี'} · ถ้าไม่มีค่าไหนใกล้ ลองคูณตัวหน้าหรือตัวหลังด้วย 2, 3, 4 ก่อน`})()],
+      [`จะได้กติกา a * b = ${r.t} (${r.d})`,`a คือตัวหน้า b คือตัวหลังเครื่องหมาย *`],
+      ...E.map(([a,b,v],i)=>[`ตรวจบรรทัดที่ ${i+1}: ${r.s(a,b)} = ${v} ✓`,i?'ต้องตรงทุกบรรทัด ถ้าตรงแค่บรรทัดแรกยังเชื่อไม่ได้':'ตรงกับโจทย์']),
+      miss?[`แทนค่า: ${r.t.replace(/a/g,String(x)).replace(/b/g,'m')} = ${ans} → ลองค่า m ทีละตัว (หรือแก้สมการ) ได้ m = ${y}`,`ตรวจ: ${r.s(x,y)} = ${ans} ✓`]
+          :[`แทนค่าโจทย์: ${x} * ${y} = ${r.s(x,y)} = ${ans}`,'ใช้กติกาเดียวกันกับตัวอย่าง'],
+      hr?[`ระวังตัวลวง ${hv}: เกิดจากใช้กติกา ${hr.t} ซึ่งตรงแค่บรรทัดแรก`,'ต้องตรวจกติกากับทุกบรรทัดก่อนตอบ']:null,
+    ].filter(Boolean);
+    const traps=miss?[y+1,y-1,y+2,ans-x,Math.round(ans/x)]:[hv,x*y,x+y,ans+x,ans-y,ans+1];
+    const q=opMC(stem,miss?y:ans,traps.filter(v=>v!=null&&v>=0),steps);return q;
+  }
+  return null;
+}
 function genOper1(level){
   const lv=Math.max(1,Math.min(5,level||1)),[S,T]=shuffle(OP_SYM.slice()).slice(0,2);
+  /* ส่วนใหญ่เป็นแบบข้อสอบจริง (หากติกาจากตัวอย่าง) ที่เหลือเป็นแบบกำหนดกติกาให้ */
+  if(Math.random()<.8){const q=genOperPat(lv);if(q)return q}
   const kind=lv<=2?'one':lv===3?rnd(['nest','nest','one']):lv===4?rnd(['two','find','nest']):rnd(['cond','two','find','nest']);
   if(kind==='one'){
     const r=opRule(lv);let x=ri(2,lv<=1?9:7),y=ri(1,lv<=1?9:6);if(x===y)x++;

@@ -31,6 +31,9 @@ function cleanViz(v){
   if(t==='bar'||t==='line'){const labels=A(v.labels,12).map(S),series=A(v.series,3).map(s=>({name:S(s&&s.name),values:A(s&&s.values,12).map(vnum)})).filter(s=>s.values.length);
     return labels.length&&series.length?{type:t,title:S(v.title),labels,series,unit:S(v.unit)}:null}
   if(t==='pie'){const labels=A(v.labels,7).map(S),values=A(v.values,7).map(vnum);return labels.length===values.length&&labels.length?{type:t,title:S(v.title),labels,values,unit:S(v.unit)}:null}
+  if(t==='net'){const nodes=A(v.nodes,8).map(p=>({name:S(p&&p.name),x:vnum(p&&p.x),y:vnum(p&&p.y)})).filter(p=>p.name);
+    const edges=A(v.edges,14).map(e=>[vnum(e&&e[0]),vnum(e&&e[1]),S(e&&e[2]),!!(e&&e[3])]).filter(e=>nodes[e[0]]&&nodes[e[1]]);
+    return nodes.length>1&&edges.length?{type:t,title:S(v.title),nodes,edges}:null}
   if(t==='map'){const points=A(v.points,10).map(p=>({name:S(p&&p.name),x:vnum(p&&p.x),y:vnum(p&&p.y)})).filter(p=>p.name);
     const path=A(v.path,12).map(p=>[vnum(p&&p[0]),vnum(p&&p[1])]);return points.length||path.length?{type:t,title:S(v.title),points,path,unit:S(v.unit),short:!!v.short}:null}
   return null;
@@ -57,6 +60,17 @@ function renderViz(v){
     v.values.forEach((val,i)=>{const a1=a0+2*Math.PI*Math.max(0,val)/tot,lg=a1-a0>Math.PI?1:0;
       g+=v.values.length===1?`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${VZC[i%VZC.length]}"/>`:`<path d="M${cx},${cy} L${cx+r*Math.cos(a0)},${cy+r*Math.sin(a0)} A${r},${r} 0 ${lg} 1 ${cx+r*Math.cos(a1)},${cy+r*Math.sin(a1)} Z" fill="${VZC[i%VZC.length]}" stroke="var(--sheet)" stroke-width="2"/>`;a0=a1});
     return `<figure class="vz">${cap}<div class="vzpie"><svg viewBox="0 0 220 220" role="img" aria-label="${esc(v.title||'แผนภูมิวงกลม')}">${g}</svg><div class="vzleg col">${v.labels.map((lb,i)=>`<span><i style="background:${VZC[i%VZC.length]}"></i>${esc(lb)} ${vfmt(v.values[i])}${esc(v.unit||'')}</span>`).join('')}</div></div></figure>`;
+  }
+  if(v.type==='net'){
+    const W=420,H=280,X=x=>30+x*(W-60)/100,Y=y=>26+y*(H-60)/100,cx=v.nodes.reduce((a,p)=>a+X(p.x),0)/v.nodes.length,cy=v.nodes.reduce((a,p)=>a+Y(p.y),0)/v.nodes.length;let g='',lb='';
+    for(const [i,j,label,straight] of v.edges){const a=v.nodes[i],b=v.nodes[j],x1=X(a.x),y1=Y(a.y),x2=X(b.x),y2=Y(b.y),mx=(x1+x2)/2,my=(y1+y2)/2;
+      let qx=mx,qy=my;if(!straight){const dx=mx-cx,dy=my-cy,d=Math.hypot(dx,dy)||1;qx=mx+dx/d*22;qy=my+dy/d*22}
+      g+=straight?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink-2)" stroke-width="1.6"/>`:`<path d="M${x1},${y1} Q${qx},${qy} ${x2},${y2}" fill="none" stroke="var(--ink-2)" stroke-width="3.5" stroke-linecap="round" opacity=".75"/>`;
+      const tx=straight?mx:(mx+qx)/2+(qx-mx)/2,ty=straight?my:(my+qy)/2+(qy-my)/2;
+      lb+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" class="vzv" style="paint-order:stroke;stroke:var(--sheet);stroke-width:5px">${esc(label)}</text>`}
+    v.nodes.forEach(p=>{const x=X(p.x),y=Y(p.y),up=y<cy;g+=`<circle cx="${x}" cy="${y}" r="6.5" fill="var(--accent)"/>`;
+      lb+=`<text x="${x}" y="${up?y-13:y+22}" text-anchor="middle" class="vzp" style="paint-order:stroke;stroke:var(--sheet);stroke-width:4px">${esc(p.name)}</text>`});
+    return `<figure class="vz">${v.title?`<figcaption>${esc(v.title)}</figcaption>`:''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(v.title||'แผนผังระยะทาง')}">${g}${lb}</svg><p class="vzu">ตัวเลขบนเส้น = ระยะทางของเส้นทางนั้น</p></figure>`;
   }
   if(v.type==='map'){
     const xs=[...v.points.map(p=>p.x),...v.path.map(p=>p[0]),0],ys=[...v.points.map(p=>p.y),...v.path.map(p=>p[1]),0];
@@ -90,7 +104,8 @@ const PLACES=['บ้าน','โรงเรียน','ตลาด','วั�
 const STEP_V=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
 function dirDist(ans){const o=[(ans+4)%8,(ans+1)%8,(ans+7)%8,(ans+2)%8,(ans+6)%8,(ans+3)%8];return mkMCtext('',DIR8[ans],o.map(i=>DIR8[i]),[])}
 function genDir1(t){
-  const kind=rnd(t<=1?['map','walk','face']:t<=3?['map','walk','walk','face']:['map','walk','walk','face']);
+  const kind=rnd(t<=1?['map','walk','face','net']:t<=3?['map','walk','walk','face','net','net']:['map','walk','walk','face','net','net']);
+  if(kind==='net')return genNet(t);
   if(kind==='face'){
     let h=ri(0,7);const start=h,nT=t<=1?1:t<=2?2:t<=3?3:4,acts=[],steps=[],degs=[];
     for(let i=0;i<nT;i++){const deg=t<=2?rnd([90,180]):rnd([45,90,135,180]),cw=Math.random()<.5,d=deg/45*(cw?1:-1);h=(h+d+8)%8;degs.push(cw?-deg:deg);
@@ -153,6 +168,59 @@ function genDir1(t){
   q.steps=[...steps,[`จุดสุดท้ายอยู่ที่ (${x}, ${y}) เทียบกับจุดเริ่ม (0, 0) จึงอยู่ทางทิศ${DIR8[d]}`,'ดูเครื่องหมาย x และ y']];
   q.expViz={type:'map',title:'เส้นทางที่เดิน',points:[{name:'เริ่ม',x:0,y:0},{name:'จบ',x,y}],path,unit:''};
   return q;
+}
+/* แผนผังระยะทาง (แบบข้อสอบจริง: 4 สถานที่ เส้นทางรอบนอก + ทางลัด 1 เส้น แล้วถามรวมระยะ/แปลงหน่วย/นับก้าว/อัตราส่วน/ผลต่าง/รอบ/ทางสั้นสุด/เวลา) */
+const NET_PLACES=['วัด','โรงเรียน','โรงพยาบาล','สถานีตำรวจ','ตลาด','ธนาคาร','ไปรษณีย์','สวนสาธารณะ','ที่ว่าการอำเภอ','ห้างสรรพสินค้า','สถานีรถไฟ','ห้องสมุด'];
+const netGcd=(a,b)=>b?netGcd(b,a%b):a;
+const netNum=v=>{const r=Math.round(v*10000)/10000;return r.toLocaleString('en-US',{maximumFractionDigits:4})};
+function genNet(t){
+  const P=shuffle(NET_PLACES.slice()).slice(0,4),j=()=>ri(-6,6);
+  const nodes=[{name:P[0],x:8+j(),y:28+j()},{name:P[1],x:72+j(),y:4+j()},{name:P[2],x:94+j()/2,y:72+j()},{name:P[3],x:24+j(),y:84+j()/2}];
+  const R=(a,b,st)=>ri(a/st,b/st)*st,big=t>=4;
+  const e={AB:R(big?400:250,big?900:700,10),BC:R(big?300:200,big?800:600,10),CD:R(big?400:300,big?900:700,10),DA:R(200,big?600:450,10)};
+  /* ทางลัด B–D: สั้นกว่าทางอ้อมทั้งสองฝั่ง และไม่ผิดหลักสามเหลี่ยม */
+  const lo=Math.max(Math.abs(e.AB-e.DA),Math.abs(e.BC-e.CD))+60,hi=Math.min(e.AB+e.DA,e.BC+e.CD)-60;if(hi<lo)return null;e.BD=Math.round(ri(lo,hi)/50)*50;if(e.BD<lo||e.BD>hi)return null;
+  const N=k=>P['ABCD'.indexOf(k)],L=(a,b)=>e[a+b]!=null?e[a+b]:e[b+a];
+  const viz={type:'net',title:'แผนผังระยะทาง',nodes,edges:[[0,1,e.AB+' เมตร'],[1,2,e.BC+' เมตร'],[2,3,e.CD+' เมตร'],[3,0,e.DA+' เมตร'],[1,3,e.BD+' เมตร',true]]};
+  const outer=['AB','BC','CD','DA'],all=[...outer,'BD'];
+  const kinds=t<=1?['via','diff','loop','ratio']:t<=2?['via','steps','ratio','diff','loop']:['via','steps','ratio','diff','loop','short','time'];
+  const kind=rnd(kinds);let q=null;
+  if(kind==='via'){   /* ผ่านจุดกลาง + แปลงหน่วย (เมตร → กิโลเมตร) */
+    const i=ri(0,3),a='ABCD'[i],m='ABCD'[(i+1)%4],b='ABCD'[(i+2)%4],[x,y]=Math.random()<.5?[a,b]:[b,a],d=L(x,m)+L(m,y),km=d/1000;
+    q=mkMC(`ระยะทางจาก${N(x)}ผ่าน${N(m)}ไป${N(y)} เท่ากับข้อใด (หน่วย: กิโลเมตร)`,km,[d/100,km/10,d/10,km*100],[[`${N(x)} → ${N(m)} = ${L(x,m)} เมตร, ${N(m)} → ${N(y)} = ${L(m,y)} เมตร`,'อ่านจากแผนผัง'],[`รวม ${L(x,m)} + ${L(m,y)} = ${d} เมตร`,'บวกกัน'],[`${d} เมตร ÷ 1,000 = ${netNum(km)} กิโลเมตร`,'1 กิโลเมตร = 1,000 เมตร']],netNum);
+  }
+  if(kind==='steps'){   /* นับก้าว: ระยะ ÷ ความยาวก้าว ต้องลงตัว */
+    const opts=[];for(const k of all)for(const st of [0.8,0.5,0.75,0.6,0.4])if(Math.abs(e[k]/st-Math.round(e[k]/st))<1e-9)opts.push([k,st]);
+    const [k,st]=rnd(opts.filter(o=>o[1]!==0.5).length&&Math.random()<.8?opts.filter(o=>o[1]!==0.5):opts),ans=Math.round(e[k]/st),[x,y]=Math.random()<.5?[k[0],k[1]]:[k[1],k[0]];
+    q=mkMC(`ระยะทางจาก${N(x)}ไป${N(y)}${k==='BD'?' (ทางตรง)':''} ต้องเดินกี่ก้าว หากเดินทาง 1 ก้าวเท่ากับระยะทาง ${st} เมตร`,ans,[ans-10,ans+10,ans+20,ans-20,Math.round(e[k]*st)],[[`ระยะทาง${N(x)} → ${N(y)} = ${e[k]} เมตร`,'อ่านจากแผนผัง'],[`จำนวนก้าว = ${e[k]} ÷ ${st} = ${netNum(ans)} ก้าว`,'ระยะทาง ÷ ความยาว 1 ก้าว']],netNum);
+  }
+  if(kind==='ratio'){   /* อัตราส่วนอย่างต่ำ ตัวลวงต้องไม่เท่ากับคำตอบ */
+    const [k1,k2]=shuffle(all.slice()).slice(0,2),a=e[k1],b=e[k2],g=netGcd(a,b),A=a/g,B=b/g;if(A===B)return null;
+    const same=(x,y)=>x*B===y*A,cand=[[B,A],[A+1,B],[A,B+1],[A*2,B+1],[A+B,B],[A,A+B]].filter(([x,y])=>x>0&&y>0&&!same(x,y));
+    const fmt=([x,y])=>`${x} : ${y}`,ds=[...new Set(cand.map(fmt))].filter(x=>x!==fmt([A,B]));if(ds.length<3)return null;
+    q=mkMCtext(`ระยะทางจาก${N(k1[0])}ถึง${N(k1[1])} : ระยะทางจาก${N(k2[0])}ถึง${N(k2[1])} อัตราส่วนข้อใดถูกต้อง`,fmt([A,B]),ds.slice(0,3),[[`${a} : ${b}`,'อ่านจากแผนผัง (ลำดับตามที่โจทย์ถาม)'],[`หารด้วย ห.ร.ม. ${g} ทั้งสองข้าง → ${A} : ${B}`,'ทำเป็นอัตราส่วนอย่างต่ำ'],[`ตัวเลือก ${fmt([B,A])} สลับลำดับ จึงผิด`,'ระวังลำดับ']]);
+  }
+  if(kind==='diff'){   /* ผลต่าง แล้วแปลงเป็นเซนติเมตร */
+    let k1,k2;for(let g=0;g<20;g++){[k1,k2]=shuffle(all.slice()).slice(0,2);if(e[k1]!==e[k2])break}if(e[k1]===e[k2])return null;if(e[k1]<e[k2])[k1,k2]=[k2,k1];
+    const d=e[k1]-e[k2],cm=d*100;
+    q=mkMC(`ระยะทางจาก${N(k1[0])}ถึง${N(k1[1])} มากกว่าระยะทางจาก${N(k2[0])}ถึง${N(k2[1])} เท่ากับข้อใด (หน่วย: เซนติเมตร)`,cm,[d,d*10,d*1000,cm+d*10],[[`${e[k1]} − ${e[k2]} = ${d} เมตร`,'ลบกัน'],[`${d} เมตร × 100 = ${netNum(cm)} เซนติเมตร`,'1 เมตร = 100 เซนติเมตร']],netNum);
+  }
+  if(kind==='loop'){   /* วิ่งรอบนอกครบ 1 รอบ */
+    const s0='ABCD'[ri(0,3)],sum=outer.reduce((a,k)=>a+e[k],0),tri=e.AB+e.DA+e.BD;
+    q=mkMC(`หากต้องการวิ่งออกกำลังกายจาก${N(s0)}ไปตามเส้นทางรอบนอกผ่านทุกสถานที่ แล้วกลับมาที่จุดเดิม 1 รอบ จะมีระยะทางทั้งหมดเท่าใด (หน่วย: เมตร)`,sum,[sum-40,sum+40,sum+60,tri,sum-e.BD],[[`รอบนอก = ${outer.map(k=>e[k]).join(' + ')}`,'เส้นทางรอบนอก 4 เส้น (ไม่รวมทางลัดตรงกลาง)'],[`= ${netNum(sum)} เมตร`,'บวกกัน']],netNum);
+  }
+  if(kind==='short'){   /* ทางสั้นที่สุดระหว่างจุดที่ไม่มีถนนตรง */
+    const [x,y]=Math.random()<.5?['A','C']:['C','A'];
+    const routes=[[x,'B',y],[x,'D',y],[x,'B','D',y],[x,'D','B',y]].map(r=>({r,d:r.slice(1).reduce((s,k,i)=>s+L(r[i],k),0)})).sort((a,b)=>a.d-b.d);
+    if(routes[0].d===routes[1].d)return null;
+    q=mkMC(`ถ้าเดินทางจาก${N(x)}ไป${N(y)} เส้นทางที่สั้นที่สุดมีระยะทางกี่เมตร`,routes[0].d,routes.slice(1).map(o=>o.d).concat([routes[0].d+50]),[
+      ...routes.map(o=>[`${o.r.map(N).join(' → ')} = ${o.r.slice(1).map((k,i)=>L(o.r[i],k)).join(' + ')} = ${o.d} เมตร`,o===routes[0]?'สั้นที่สุด':'']),['เทียบทุกเส้นทางแล้วเลือกค่าที่น้อยที่สุด','วิธีคิด']],netNum);
+  }
+  if(kind==='time'){   /* เวลา = ระยะทาง ÷ ความเร็ว */
+    const i=ri(0,3),a='ABCD'[i],m='ABCD'[(i+1)%4],b='ABCD'[(i+2)%4],d=L(a,m)+L(m,b),sp=[50,60,80,40,100,70].find(v=>d%v===0);if(!sp)return null;const mn=d/sp;
+    q=mkMC(`ถ้าเดินจาก${N(a)}ผ่าน${N(m)}ไป${N(b)} ด้วยความเร็ว ${sp} เมตร/นาที จะใช้เวลากี่นาที`,mn,[mn+2,mn-2,Math.round(d/10/sp*10)/10,mn+5],[[`ระยะทาง ${L(a,m)} + ${L(m,b)} = ${d} เมตร`,'รวมระยะ'],[`เวลา = ${d} ÷ ${sp} = ${netNum(mn)} นาที`,'เวลา = ระยะทาง ÷ ความเร็ว']],netNum);
+  }
+  if(!q)return null;q.viz=viz;return q;
 }
 function genDir(level,n){return many(()=>{for(let g=0;g<40;g++){const q=genDir1(level);if(q)return q}return null},n)}
 

@@ -289,9 +289,7 @@ const ANS_LBL=/^\s*ตอบ\s*([ก-จ])\s*[.)]?\s*/;
 function tidyQ(q){
   if(!q||!Array.isArray(q.choices)||q.choices.length<2||!q.stem)return q;
   {const lb=q.choices.map(x=>(String(x).match(ANS_LBL)||[])[1]);
-    if(lb.every((l,i)=>l===TH[i])){if(!q._k)q._k=qKey(q);if(!q.origKey)q.origKey=q._k;q.choices=q.choices.map(x=>String(x).replace(ANS_LBL,''));q.keepOrder=true}}
-  /* "ถ้าข้อสรุปทั้งสองถูก..." → "ข้อสรุปทั้งสองถูก..." ตัวเลือกบอกแค่ผลสรุป ไม่ต้องมี "ถ้า" */
-  if(q.choices.filter(x=>/^\s*ถ้า\s*ข้อสรุป/.test(String(x))).length>=2){if(!q._k)q._k=qKey(q);if(!q.origKey)q.origKey=q._k;q.choices=q.choices.map(x=>String(x).replace(/^\s*ถ้า\s*(?=ข้อสรุป)/,''))}
+    if(lb.every((l,i)=>l===TH[i])){if(!q._k)q._k=qKey(q);if(!q.origKey)q.origKey=q._k;q.choices=q.choices.map(x=>String(x).replace(ANS_LBL,'').replace(/^ถ้า\s*/,''));q.keepOrder=true}}   /* "ตอบ ก. ถ้า..." เท่านั้นที่ตัด "ถ้า" ตัวเลือกที่ขึ้นต้นด้วย "ถ้า" แบบอื่นคงเดิม */
   const ch=q.choices.map(String),lab=ch.map(x=>(x.match(CH_LBL)||[])[1]),seqs=[['ก','ข','ค','ง','จ'],['1','2','3','4','5'],['a','b','c','d','e'],['A','B','C','D','E']];
   const labeled=seqs.some(sq=>lab.every((l,i)=>l===sq[i]));
   const base=labeled?ch.map(x=>x.replace(CH_LBL,'').trim()):ch,want=new Set(base.map(chNorm));

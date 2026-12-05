@@ -302,40 +302,42 @@ function many(fn,n){const out=[],seen=new Set();let guard=0;while(out.length<n&&
 const PRIMES=[2,3,5,7,11,13,17];
 const SER_POOL={1:['ar','geo'],2:['ar','geo','sq'],3:['d2','fib','inter','aff','sq'],4:['inter','alt','dgeo','d2','cube'],5:['alt','dgeo','fact','prime','inter','aff']};
 function serRule(kind,level){
-  const t=[];let rule,calc;
+  const t=[];let rule,calc,op=null,inter=null;
   switch(kind){
     case 'ar':{const a=ri(1,20)+(level>1?ri(0,30):0),d=level===1?ri(2,9):rnd([-7,-6,-5,-4,4,5,6,7,8,9,11,12]);for(let i=0;i<7;i++)t.push(a+i*d);
-      rule=`ผลต่างของตัวที่ติดกันคงที่ แต่ละตัว${d>0?'บวก '+d:'ลบ '+(-d)}`;calc=i=>`${t[i-1]} ${d>0?'+ '+d:'− '+(-d)} = ${t[i]}`;break}
-    case 'geo':{const a=ri(1,5),r=level===1?rnd([2,3]):rnd([2,3,4]);for(let i=0;i<7;i++)t.push(a*r**i);rule=`แต่ละตัวคูณ ${r}`;calc=i=>`${t[i-1]} × ${r} = ${t[i]}`;break}
+      rule=`ผลต่างของตัวที่ติดกันคงที่ แต่ละตัว${d>0?'บวก '+d:'ลบ '+(-d)}`;calc=i=>`${t[i-1]} ${d>0?'+ '+d:'− '+(-d)} = ${t[i]}`;op=()=>(v=>v>0?'+'+v:'−'+(-v))(d);break}
+    case 'geo':{const a=ri(1,5),r=level===1?rnd([2,3]):rnd([2,3,4]);for(let i=0;i<7;i++)t.push(a*r**i);rule=`แต่ละตัวคูณ ${r}`;calc=i=>`${t[i-1]} × ${r} = ${t[i]}`;op=()=>'×'+r;break}
     case 'sq':{const n0=ri(1,6),cc=level>=2?rnd([0,0,1,-1,2]):0;for(let i=0;i<7;i++)t.push((n0+i)**2+cc);
       rule=`เป็นกำลังสองเรียงกัน ${n0}², ${n0+1}², ${n0+2}², …${cc?` แล้ว${cc>0?'บวก '+cc:'ลบ '+(-cc)}`:''}`;calc=i=>`${n0+i}² ${cc?(cc>0?'+ '+cc:'− '+(-cc)):''} = ${t[i]}`;break}
     case 'd2':{const a=ri(1,15),d0=ri(1,5),e=ri(1,4);t.push(a);for(let i=1;i<7;i++)t.push(t[i-1]+d0+(i-1)*e);
       rule=`ผลต่างคือ ${d0}, ${d0+e}, ${d0+2*e}, … เพิ่มขึ้นทีละ ${e}`;calc=i=>`${t[i-1]} + ${d0+(i-1)*e} = ${t[i]}`;break}
-    case 'fib':{t.push(ri(1,5),ri(1,6));for(let i=2;i<7;i++)t.push(t[i-1]+t[i-2]);rule='แต่ละตัวเท่ากับสองตัวก่อนหน้าบวกกัน';calc=i=>`${t[i-2]} + ${t[i-1]} = ${t[i]}`;break}
-    case 'inter':{const a1=ri(1,20),d1=ri(2,7),a2=ri(20,60),d2=rnd([-5,-4,-3,3,4,5,6]);for(let i=0;i<7;i++)t.push(i%2===0?a1+(i/2)*d1:a2+((i-1)/2)*d2);
+    case 'fib':{t.push(ri(1,5),ri(1,6));for(let i=2;i<7;i++)t.push(t[i-1]+t[i-2]);rule='แต่ละตัวเท่ากับสองตัวก่อนหน้าบวกกัน';calc=i=>`${t[i-2]} + ${t[i-1]} = ${t[i]}`;op=i=>i>=2?'+'+t[i-2]:null;break}
+    case 'inter':{const a1=ri(1,20),d1=ri(2,7),a2=ri(20,60),d2=rnd([-5,-4,-3,3,4,5,6]);for(let i=0;i<7;i++)t.push(i%2===0?a1+(i/2)*d1:a2+((i-1)/2)*d2);inter=[d1,d2];
       rule=`แยกเป็น 2 ชุดสลับกัน ตำแหน่งคี่บวก ${d1} ทุกครั้ง ตำแหน่งคู่${d2>0?'บวก '+d2:'ลบ '+(-d2)} ทุกครั้ง`;calc=i=>{const d=i%2===0?d1:d2;return `${t[i-2]} ${d>0?'+ '+d:'− '+(-d)} = ${t[i]} (ดูตัวที่อยู่ห่างกัน 2 ตำแหน่ง)`};break}
     case 'aff':{const m=rnd([2,3]),cc=rnd([1,-1,2,3]);t.push(ri(2,5));for(let i=1;i<7;i++)t.push(t[i-1]*m+cc);
-      rule=`แต่ละตัว = ตัวก่อนหน้า × ${m} ${cc>0?'+ '+cc:'− '+(-cc)}`;calc=i=>`${t[i-1]} × ${m} ${cc>0?'+ '+cc:'− '+(-cc)} = ${t[i]}`;break}
+      rule=`แต่ละตัว = ตัวก่อนหน้า × ${m} ${cc>0?'+ '+cc:'− '+(-cc)}`;calc=i=>`${t[i-1]} × ${m} ${cc>0?'+ '+cc:'− '+(-cc)} = ${t[i]}`;op=()=>`×${m} ${(v=>v>0?'+'+v:'−'+(-v))(cc)}`;break}
     case 'alt':{const p=ri(1,5),q=rnd([2,3]);t.push(ri(1,9));for(let i=1;i<7;i++)t.push(i%2===1?t[i-1]+p:t[i-1]*q);
-      rule=`ทำสลับกัน บวก ${p} แล้วคูณ ${q} ไปเรื่อยๆ`;calc=i=>i%2===1?`${t[i-1]} + ${p} = ${t[i]}`:`${t[i-1]} × ${q} = ${t[i]}`;break}
+      rule=`ทำสลับกัน บวก ${p} แล้วคูณ ${q} ไปเรื่อยๆ`;calc=i=>i%2===1?`${t[i-1]} + ${p} = ${t[i]}`:`${t[i-1]} × ${q} = ${t[i]}`;op=i=>i%2===1?'+'+p:'×'+q;break}
     case 'dgeo':{const a=ri(1,10),d=ri(1,3),r=rnd([2,3]);t.push(a);for(let i=1;i<7;i++)t.push(t[i-1]+d*r**(i-1));
-      rule=`ผลต่างคือ ${d}, ${d*r}, ${d*r*r}, … คูณ ${r} ทุกครั้ง`;calc=i=>`${t[i-1]} + ${d*r**(i-1)} = ${t[i]}`;break}
+      rule=`ผลต่างคือ ${d}, ${d*r}, ${d*r*r}, … คูณ ${r} ทุกครั้ง`;calc=i=>`${t[i-1]} + ${d*r**(i-1)} = ${t[i]}`;op=i=>'+'+d*r**(i-1);break}
     case 'cube':{const n0=ri(1,4);for(let i=0;i<7;i++)t.push((n0+i)**3);rule=`เป็นกำลังสามเรียงกัน ${n0}³, ${n0+1}³, ${n0+2}³, …`;calc=i=>`${n0+i}³ = ${t[i]}`;break}
-    case 'fact':{t.push(ri(1,3));for(let i=1;i<7;i++)t.push(t[i-1]*(i+1));rule='แต่ละตัวคูณด้วยเลขที่เพิ่มขึ้น × 2, × 3, × 4, …';calc=i=>`${t[i-1]} × ${i+1} = ${t[i]}`;break}
-    case 'prime':{t.push(ri(1,20));for(let i=1;i<7;i++)t.push(t[i-1]+PRIMES[i-1]);rule='ผลต่างเป็นจำนวนเฉพาะเรียงกัน 2, 3, 5, 7, 11, …';calc=i=>`${t[i-1]} + ${PRIMES[i-1]} = ${t[i]}`;break}
+    case 'fact':{t.push(ri(1,3));for(let i=1;i<7;i++)t.push(t[i-1]*(i+1));rule='แต่ละตัวคูณด้วยเลขที่เพิ่มขึ้น × 2, × 3, × 4, …';calc=i=>`${t[i-1]} × ${i+1} = ${t[i]}`;op=i=>'×'+(i+1);break}
+    case 'prime':{t.push(ri(1,20));for(let i=1;i<7;i++)t.push(t[i-1]+PRIMES[i-1]);rule='ผลต่างเป็นจำนวนเฉพาะเรียงกัน 2, 3, 5, 7, 11, …';calc=i=>`${t[i-1]} + ${PRIMES[i-1]} = ${t[i]}`;op=i=>'+'+PRIMES[i-1];break}
   }
-  return{t,rule,calc};
+  return{t,rule,calc,op,inter};
 }
 function genSeries1(level){
-  const kind=rnd(SER_POOL[level]),{t,rule,calc}=serRule(kind,level);
+  const kind=rnd(SER_POOL[level]),{t,rule,calc,op,inter}=serRule(kind,level);
   if(t.some(v=>Math.abs(v)>99999))return null;
   const missing=level>=4&&Math.random()<.35&&kind!=='fib';
   let shown,idx;
   if(missing){idx=ri(2,4);shown=t.slice(0,6).map((v,i)=>i===idx?'?':v)}else{idx=5;shown=[...t.slice(0,5),'?']}
   const ans=t[idx],prev=t[idx-1],pp=t[idx-2];
   const naive=prev+(prev-pp);
-  return mkMC(`จงหาจำนวนที่แทน ?\n${shown.join(',  ')}`,ans,shuffle([naive,ans+(ans-prev),ans+1,ans-1,ans+2,ans-2]).sort((a,b)=>(b===naive)-(a===naive)),
+  const mc=mkMC(`จงหาจำนวนที่แทน ?\n${shown.join(',  ')}`,ans,shuffle([naive,ans+(ans-prev),ans+1,ans-1,ans+2,ans-2]).sort((a,b)=>(b===naive)-(a===naive)),
     [[rule,'ดูความสัมพันธ์ของตัวที่ติดกัน'],[`จำนวนที่หายไป: ${calc(idx)}`,'ใช้กฎในข้อ 1']]);
+  /* ข้อมูลวาดรูปเฉลย (serviz.js): 6 ตัวที่โจทย์แสดง + คำตอบ */
+  const q=mc;q.serSeq=t.slice(0,6);q.serIdx=idx;if(op)q.serOps=q.serSeq.slice(1).map((_,i)=>op(i+1));if(inter)q.serInter=inter;q.serCap=rule;return q;
 }
 
 /* ---------- คณิตศาสตร์ทั่วไป ---------- */

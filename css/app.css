@@ -672,3 +672,18 @@ label.dlrow input{width:18px;height:18px;flex:none}
 .bachk{padding-top:3px}
 .bact{flex-wrap:wrap;align-items:center;gap:8px}
 .ghost.sm{padding:2px 8px;font-size:.85em}
+
+/* รูปเฉลยอนุกรม (serviz.js) */
+.svw{margin:.4rem 0 .6rem;padding:.6rem;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);overflow-x:auto}
+.svser{display:block;width:100%;max-width:640px;height:auto;margin:auto}
+.svser .svn{font-size:19px;font-weight:700;fill:var(--ink)}
+.svser .svd{font-size:17px;font-weight:700;fill:var(--ink)}
+.svser .svc{font-size:17px;font-weight:700;fill:var(--ink-2)}
+.svser .sva{fill:var(--accent)}
+.svser .svans{fill:color-mix(in srgb,var(--accent) 16%,transparent);stroke:var(--accent);stroke-width:2}
+.svser .svpill{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
+.svser .svl{stroke:var(--ink-2);stroke-width:1.4;opacity:.7}
+.svser .sva2{fill:none;stroke:var(--accent);stroke-width:1.8}
+.svser .svah{fill:var(--accent)}
+.svser .svop{font-size:14px;font-weight:700;fill:var(--accent)}
+.svser .svcap{font-size:13px;fill:var(--ink-2)}

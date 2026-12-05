@@ -427,6 +427,7 @@ function explainHTML(q,pick){
   if(q.kind==='ineq'){const x=q.ctx;h+=`<p class="lbl">แถวรวม <span class="src">(มาจาก: คูณ ${x.k} ทุกตัวในบรรทัดล่างให้ ${FR[x.k]}${esc(x.H)} เป็น ${esc(x.H)} แล้วต่อกับบรรทัดบนตรง ${esc(x.H)})</span></p>${mergedHTML(x,q.hl)}`}
   if(q.exSvg)h+=`<figure class="qsvgw">${q.exSvg}</figure>`;
   if(q.expViz)h+=renderViz(q.expViz);
+  if(!q.exSvg&&!q.svg&&typeof seriesSvg==='function'){const sv=seriesSvg(q);if(sv)h+=`<figure class="qsvgw svw">${sv}</figure>`}   /* อนุกรม: ตารางผลต่าง/ลูกศร (serviz.js) */
   if(q.steps.length)h+=`<ol class="steps">${q.steps.map(([t,s])=>`<li>${esc(t)}${s?` <span class="src">(มาจาก: ${esc(s)})</span>`:''}</li>`).join('')}</ol>`;
   h+=calcdHTML(q);
   h+=engLearnHTML(q);

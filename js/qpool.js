@@ -65,10 +65,16 @@ async function poolDocs(s){
 async function poolTake(s,level,k){
   if(k<=0||s.doc)return[];
   const dist=d=>!level||!d.level?0:Math.abs(d.level-level),near=d=>dist(d)<=1;
-  const docs=(await poolDocs(s)),out=[],seen=new Set();
+  /* อุปมาอุปไมยในคลังกลางที่ AI เขียนเป็นแบบตีความคำคม ("...กล่าวว่า '...' ข้อความนี้สื่อถึง") ไม่ใช่รูปแบบ ก : ข :: ค : ?
+     → ไม่ออกในวิชาอุปมาอุปไมย แต่ไปออกในภาษาไทย · บทความ/การสรุปใจความ แทน */
+  const ana=SUBJ.find(x=>/อุปมา/.test(x.name)&&(x.group||x.cat)==='gen'),isAnaS=!!ana&&s.id===ana.id,toRead=!!ana&&(s.id==='thai_read'||s.id==='thai');
+  const anaForm=q=>/\S\s*:{1,2}\s*\S/.test(String(q.stem||'').split('\n')[0])&&/\?|…|_{2,}/.test(String(q.stem||''));
+  let docs=await poolDocs(s);if(toRead)docs=docs.concat((await poolDocs(ana)).map(d=>({...d,_read:true})));
+  const out=[],seen=new Set();
   for(const d of shuffle(docs.slice()))for(const raw of d.items||[]){
     let q;try{q=JSON.parse(raw)}catch(e){continue}
     if(typeof placeholderQ==='function'&&placeholderQ(q))continue;   /* โจทย์ที่ AI ลอกตัวอย่างรูปแบบมา (ตัวเลือก1..4) */
+    if((isAnaS&&!anaForm(q))||(d._read&&anaForm(q)))continue;
     if(typeof wrongLang==='function'&&wrongLang(q,s.name))continue;
     if(typeof badAnaQ==='function'&&badAnaQ(q))continue;   /* อุปมาอุปไมยที่ตัวเลือกไม่ตรงกับช่องที่ถาม */
     if(typeof noPassage==='function'&&noPassage(q))continue;   /* อ้างถึงบทความแต่ไม่มีบทความ ตอบไม่ได้ */   /* ภาษาอังกฤษในวิชาที่สอบเป็นภาษาไทย (AI ในเครื่องเขียนมา) */

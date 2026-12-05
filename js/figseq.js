@@ -153,3 +153,28 @@ function genHidden(level){
     `รูปที่กำหนดมี ${T.length} เส้น ซ่อนในภาพตาราง ${N}×${N}`,{exSvg:hdPanel(ans.set,N,u,hi,'เฉลย: รูปที่ซ่อนอยู่')});
 }
 Object.assign(SPA_GEN,{wheel:genWheel,frot:genFrameRot,move:genMove,cfig:genCountFig,hidden:genHidden});
+
+/* ---------- คลังโจทย์มิติสัมพันธ์ 100 ข้อ (แทนข้อที่ตัดรูปจากเอกสาร) ----------
+   สร้างจากตัวสร้างทุกแบบด้วยเลขสุ่มที่ตั้งค่าตายตัว จึงได้ 100 ข้อชุดเดิมทุกครั้งที่เปิด · ระดับละ 20 ข้อ วนครบทุกแบบ
+   ทำแล้วจำไว้ในเครื่อง ชุดถัดไปหยิบข้อที่ยังไม่เคยทำก่อน ครบแล้ววนใหม่ */
+function spaRng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let SPA_BANK=null;
+function spaBank(){
+  if(SPA_BANK)return SPA_BANK;
+  const R=Math.random,keys=Object.keys(SPA_GEN),out=[],seen=new Set();Math.random=spaRng(20261206);
+  try{for(let g=0;out.length<100&&g<3000;g++){const level=Math.floor(out.length/20)+1,k=keys[out.length%keys.length],q=SPA_GEN[k](level);
+    const sk=q&&q.stem+(q.svg||"")+(q.chSvg||q.choices||[]).join("|");if(q&&!seen.has(sk)){seen.add(sk);out.push({...q,level,spaNo:out.length+1,spaKind:k})}}}
+  finally{Math.random=R}
+  return SPA_BANK=out;
+}
+const SPA_SEEN_K='spaSeen';
+function spaPick(level,n){
+  const B=spaBank(),t=Math.max(1,Math.min(5,level|0)),seen=new Set(JSON.parse(localStorage.getItem(SPA_SEEN_K)||'[]'));
+  const near=B.filter(q=>q.level===t),more=B.filter(q=>Math.abs(q.level-t)===1);
+  let pool=near.filter(q=>!seen.has(q.spaNo));
+  if(pool.length<n){for(const q of near)seen.delete(q.spaNo);pool=shuffle(near.slice())}else pool=shuffle(pool);
+  let out=pool.slice(0,n);if(out.length<n)out=out.concat(shuffle(more.slice()).slice(0,n-out.length));
+  out.forEach(q=>seen.add(q.spaNo));try{localStorage.setItem(SPA_SEEN_K,JSON.stringify([...seen]))}catch(e){}
+  return out.map(q=>JSON.parse(JSON.stringify(q)));
+}
+LOCAL.spatial=(level,n)=>{const a=spaPick(level,n);return a.length>=n?a:a.concat(genSpatial(level,n-a.length))};

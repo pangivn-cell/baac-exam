@@ -606,16 +606,10 @@ function renderSide(){
   document.getElementById('mode-now').setAttribute('aria-pressed',P.mode==='now');
   document.getElementById('mode-end').setAttribute('aria-pressed',P.mode==='end');
   if(VIEW!=='practice'){const b=document.getElementById('subparts');if(b)b.remove();return}
-  const s=subj(),root=subjRoot(s);document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:subjDisp(root)||s.name;
-  /* วิชาที่มีบทย่อย (ภาษาอังกฤษ): ปุ่มเลือกบทใต้ชื่อวิชา · "ทุกบท" = วิชาหลัก */
-  const kids=subjKids(root),onKid=x=>x.id===s.id||(!!s.parent&&s.parent===x.id);
-  let bar=document.getElementById('subparts');
-  if(!kids.length){if(bar)bar.remove()}else{
-    if(!bar){bar=document.createElement('div');bar.id='subparts';bar.className='seg';bar.setAttribute('role','group');bar.setAttribute('aria-label','เลือกบท');bar.style.cssText='margin-top:8px;display:flex;flex-wrap:wrap;gap:4px';document.getElementById('desc').after(bar)}
-    const lab=x=>x.disp||x.name.replace(/^.*·\s*/,'');
-    bar.innerHTML=[root,...kids].map(x=>`<button type="button" data-part="${x.id}" aria-pressed="${x===root?x.id===s.id:onKid(x)}">${esc(x===root?'ทุกบท (ผสม)':lab(x))}</button>`).join('');
-    bar.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{if(P.subject===b.dataset.part)return;P.subject=b.dataset.part;save();renderSide();start(true)});
-  }document.getElementById('desc').textContent=`${s.ai&&!/AI/.test(subjDesc(s))?'ใช้ AI สร้างโจทย์ · ':''}${subjDesc(s)} · ระดับรวม ${myLevel()}`;
+  const s=subj(),root=subjRoot(s);document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:root&&root!==s?`${subjDisp(root)} · ${subjDisp(s)}`:subjDisp(s);
+  /* วิชาย่อยเลือกจากเมนูซ้าย (ไม่มีแถบปุ่มซ้ำใต้ชื่อวิชา) */
+  {const bar=document.getElementById('subparts');if(bar)bar.remove()}
+  document.getElementById('desc').textContent=`${s.ai&&!/AI/.test(subjDesc(s))?'ใช้ AI สร้างโจทย์ · ':''}${subjDesc(s)} · ระดับรวม ${myLevel()}`;
 }
 function render(){
   if(VIEW!=='practice')return;

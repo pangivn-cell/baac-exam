@@ -438,8 +438,38 @@ function freshQ(q,s){
   if(!c||!c.fixedAt||!c.q||(q.fixedAt&&+q.fixedAt>=+c.fixedAt))return q;   /* การ์ดถูกแก้ใหม่กว่าฉบับที่อยู่ในชุด → ใช้ฉบับใหม่ */
   const n=mixAll([bankQ(c,s||{id:q.sub,name:q.subName})])[0];n.fixedAt=c.fixedAt;return n;
 }
+/* ---------- ตัวเลือกตัวเลข: เดาจากตำแหน่งไม่ได้ ----------
+   ตัวสร้างโจทย์มักวางตัวลวงรอบคำตอบ (คำตอบ±1 ±2) คำตอบจึงอยู่กลางเสมอ ไม่เคยน้อยสุด/มากสุด เดาตัดได้ 2 ข้อ
+   สุ่มลำดับของคำตอบ (น้อยสุด ... มากสุด) ให้เท่ากันทุกตำแหน่ง: ย้ายตัวลวงที่อยู่ไกลสุดฝั่งหนึ่งไปไว้อีกฝั่ง ระยะห่างเท่าเดิม
+   ไม่ยุ่งกับข้อสอบจริงจากคลัง ข้อที่แก้เฉลยแล้ว และตัวลวงที่เฉลยพูดถึง (ตัวลวงจากวิธีคิดผิดที่อธิบายไว้) */
+const NUM_CH=/^(\D*?)(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)(\D*)$/;
+function balanceNum(q){
+  if(!q||(q.orig&&!q.calc)||q.fixed||q.keepOrder||q.chSvg||q.numBal||!Array.isArray(q.choices)||q.choices.length<3||!(q.answer>=0&&q.answer<q.choices.length))return q;
+  const ps=q.choices.map(c=>String(c).trim().match(NUM_CH));if(ps.some(m=>!m))return q;
+  const pre=ps[0][1],suf=ps[0][3];if(ps.some(m=>m[1]!==pre||m[3]!==suf)||/[A-Za-z]{2,}/.test(pre+suf))return q;
+  const vals=ps.map(m=>+m[2].replace(/,/g,''));if(vals.some(v=>!isFinite(v))||new Set(vals).size<vals.length)return q;
+  const n=vals.length,ans=vals[q.answer],sorted=[...vals].sort((a,b)=>a-b),r=sorted.indexOf(ans),t=Math.floor(Math.random()*n);
+  if(t===r)return {...q,numBal:true};
+  const dec=Math.max(...ps.map(m=>(m[2].split('.')[1]||'').length)),comma=ps.some(m=>m[2].includes(',')),neg=vals.some(v=>v<0);
+  const gaps=sorted.slice(1).map((v,i)=>v-sorted[i]).sort((a,b)=>a-b);let d=gaps[gaps.length>>1];
+  d=dec?+d.toFixed(dec):Math.max(1,Math.round(d));if(!(d>0))return q;
+  /* ตัวลวงที่เฉลยอธิบาย (ขั้นที่พูดถึงตัวลวง/วิธีผิด) ห้ามย้าย ตัวเลขในขั้นคำนวณปกติไม่นับ */
+  const stepTxt=(q.steps||[]).map(x=>Array.isArray(x)?x.join(' '):String(x)).filter(t=>/ลวง|ผิด|หลอก|พลาด|ลืม|อย่า/.test(t)).join(' ');
+  const stepNums=new Set(stepTxt.replace(/(\d),(?=\d{3})/g,'$1').match(/\d+(?:\.\d+)?/g)||[]);
+  const free=v=>v!==ans&&!stepNums.has(String(v))&&!stepNums.has(v.toFixed(dec));
+  /* t<r: เอาตัวลวงฝั่งน้อยออก (ไกลสุดก่อน) เติมฝั่งมาก · t>r: กลับกัน */
+  const up=t<r,k=Math.abs(r-t),side=up?sorted.slice(0,r):sorted.slice(r+1).reverse(),drop=side.filter(free).slice(0,k);
+  if(!drop.length)return {...q,numBal:true};
+  const add=[];let edge=up?sorted[n-1]:sorted[0];
+  /* ต่อลงฝั่งน้อยแล้วติดลบ/ศูนย์: ย่อระยะให้พอดีช่องระหว่างศูนย์กับค่าน้อยสุด */
+  if(!up&&!neg&&sorted[0]-d*drop.length<=0){const f=10**dec;d=Math.floor(sorted[0]/(drop.length+1)*f)/f;if(!(d>0))return {...q,numBal:true}}
+  for(let i=0;i<drop.length;i++){edge=+(up?edge+d:edge-d).toFixed(dec);if(!neg&&edge<=0)return {...q,numBal:true};add.push(edge)}
+  const fmt=v=>{let s=v.toFixed(dec);if(comma){const [a,b]=s.split('.');s=a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b?'.'+b:'')}return pre+s+suf};
+  const choices=q.choices.slice();drop.forEach((v,i)=>{choices[vals.indexOf(v)]=fmt(add[i])});
+  return {...q,choices,numBal:true};
+}
 function mixAll(a){
-  if(!Array.isArray(a))return a;const out=a.map(q=>humanizeQ(mixQ(stripStemChoices(cleanSetCode(dropPicLabel(q))))));
+  if(!Array.isArray(a))return a;const out=a.map(q=>humanizeQ(mixQ(stripStemChoices(cleanSetCode(dropPicLabel(balanceNum(q)))))));
   const ks=Object.keys(MIXPOS);if(ks.length>4000)for(const k of ks.slice(0,ks.length-4000))delete MIXPOS[k];
   try{localStorage.setItem(MIX_KEY,JSON.stringify(MIXPOS))}catch(e){}
   return out;

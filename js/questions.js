@@ -351,7 +351,8 @@ function bankQ(c,s){
   const q=withCard({kind:'mc',stem:c.q.stem,choices:lf?lf.choices:c.q.choices.slice(),...(lf?{keepOrder:true}:{}),answer:c.q.answer,steps:(c.q.steps||[]).map(t=>[t,'']),card:c.id,
     fig:lf?lf.stemFig:(c.figs||[]).filter(id=>!junkFig(id))[0]||'',viz:c.q.viz||null,orig:true,calc:!!c.calc,topic:c.topic,sub:s.id,subName:s.name},null);
   if(lf)q.fig=lf.stemFig;   /* รูปตัวเลือกแสดงในปุ่มแล้ว ไม่ซ้ำเหนือโจทย์ */
-  fixQText(q);q.ansAI=c.ansSrc==='AI';if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);return q;
+  q._k=qKey(q);q.origKey=q._k;fixQText(q);q.ansAI=c.ansSrc==='AI';   /* จำรหัสข้อก่อนซ่อมตัวหนังสือ ประวัติการทำเดิมจึงไม่หลุด */
+  if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);return q;
 }
 /* without AI: questions straight from the bank (+ the local generator for subjects that have one) */
 /* วิชากลุ่ม (คณิตศาสตร์ / การคิดวิเคราะห์ ฯลฯ): สุ่มวิชาย่อยทีละก้อน แล้วใช้ตัวสร้างของวิชานั้น
@@ -574,7 +575,7 @@ function balanceNum(q){
   return {...q,choices,numBal:true};
 }
 function mixAll(a){
-  if(!Array.isArray(a))return a;const out=a.map(q=>humanizeQ(mixQ(stripStemChoices(cleanSetCode(dropPicLabel(balanceNum(q)))))));
+  if(!Array.isArray(a))return a;const out=a.map(q=>humanizeQ(mixQ(stripStemChoices(cleanSetCode(dropPicLabel(balanceNum(tidyQ(q))))))));   /* tidyQ: ตัดตัวเลือกที่พิมพ์ซ้ำในโจทย์ (อยู่ตรงไหนของโจทย์ก็ได้) + ป้าย ก. หน้าตัวเลือก */
   const ks=Object.keys(MIXPOS);if(ks.length>4000)for(const k of ks.slice(0,ks.length-4000))delete MIXPOS[k];
   try{localStorage.setItem(MIX_KEY,JSON.stringify(MIXPOS))}catch(e){}
   return out;

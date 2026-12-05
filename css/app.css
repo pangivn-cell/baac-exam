@@ -637,3 +637,6 @@ body.side-off .side{display:none}
 .bil .th{color:var(--muted,#9aa3b2)}
 .voc{margin:4px 0;padding-left:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 16px}
 .voc i{color:var(--muted,#9aa3b2);font-size:.9em}
+#dllist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+label.dlrow{justify-content:flex-start;cursor:pointer}
+label.dlrow input{width:18px;height:18px;flex:none}

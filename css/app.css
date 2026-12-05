@@ -30,6 +30,8 @@ nav.subjects{display:flex;flex-direction:column;gap:4px}
 .subj{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font:500 15px var(--f-body);padding:9px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer}
 .subj:hover{background:var(--sheet)}
 .subj[aria-current="true"]{background:var(--sheet);border-color:var(--accent);color:var(--accent)}
+/* วิชาย่อยใต้วิชาหลัก (กลุ่มคณิต ภาษาไทย ภาษาอังกฤษ) */
+.subj.ssub{margin-left:14px;padding:6px 10px;font-size:14px;font-weight:400;border-left:2px solid var(--line);border-radius:0 10px 10px 0}
 .lv{font:600 12px var(--f-body);padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
 .set{display:flex;flex-direction:column;gap:12px}
 .field{display:flex;flex-direction:column;gap:4px}

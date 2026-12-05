@@ -1,6 +1,6 @@
 /* practice.js — หน้าทำข้อสอบ สอบจริง (Mock) กันโกง ประวัติสอบ */
 /* ---------- round ---------- */
-function subj(){if(SUBJ_REDIRECT[P.subject])P.subject=SUBJ_REDIRECT[P.subject];return SUBJ.find(s=>s.id===P.subject)||SUBJ[0]}
+function subj(){if(SUBJ_REDIRECT[P.subject])P.subject=SUBJ_REDIRECT[P.subject];return subjById(P.subject)||SUBJ[0]}
 /* ---------- เตรียมชุดถัดไปไว้ล่วงหน้า ----------
    ระหว่างทำข้อสอบชุดนี้ ระบบสร้างชุดถัดไป (วิชา ระดับ จำนวนข้อเดียวกัน) ไว้เบื้องหลัง กด สร้างโจทย์ชุดใหม่ แล้วได้ทันที
    ทำเฉพาะวิชาที่ต้องใช้ AI · เปลี่ยนวิชา/ระดับ/จำนวนข้อ ชุดที่เตรียมไว้จะไม่ถูกใช้ */
@@ -55,7 +55,7 @@ async function start(go){
   if(s.psc&&!PSC){const my=R;R.status='pscload';render();try{await loadPSC()}catch(e){if(R!==my)return;R.status='error';R.code=e&&e.code;R.err=errCopy(e&&e.code,'โหลดข้อมูลผลิตภัณฑ์');render();return}if(R!==my)return}
   /* calcSubj (questions.js): ใช้ตัวสร้างเสมอแม้เปิด AI */
   const calcOnly=calcSubj(s);
-  if(!ai||s.scene||s.sets||calcOnly||(!s.ai&&!s.psc&&!cardMixCount(s,n)&&!nb)){
+  if(!ai||s.scene||s.sets||s.mixOf||calcOnly||(!s.ai&&!s.psc&&!cardMixCount(s,n)&&!nb)){
     if(s.ai&&!nb){R.status='needai';render();return}
     R.items=mixAll(offlineItems(s,level,n));R.status='play';R.t0=Date.now();render();return}
   if(!R.go){R.status='idle';render();return}
@@ -581,16 +581,20 @@ function wireAsk(id,q,pick){
 var SIDE_OPEN=null;
 function renderSide(){
   if(!SIDE_OPEN)SIDE_OPEN=Object.assign({gen:false,spec:false},P.sideOpen||{});
-  const btn=(s,f)=>{
+  const btn=(s,f,sub)=>{
     const adm=typeof isReviewerMe==='function'&&isReviewerMe();
     const canSide=s.doc?(adm||!(DOCS.find(x=>x.id===s.doc)||{}).central):adm;
-    const acts=s.id!=='specall'&&canSide?`<span class="seditx" role="button" tabindex="0" data-srenameside="${esc(s.id)}" title="แก้ไขชื่อวิชา" aria-label="แก้ไขชื่อวิชา ${esc(s.name)}">✏️</span><span class="sdelx" role="button" tabindex="0" data-sdelside="${esc(s.id)}" title="ลบวิชานี้และข้อมูลทั้งหมด" aria-label="ลบวิชา ${esc(s.name)}">🗑</span>`:'';
-    return `<button class="subj" data-s="${s.id}" aria-current="${VIEW==='practice'&&(s.id===P.subject||(SUBJ.find(x=>x.id===P.subject)||{}).child===s.id)}" title="${esc(s.name)}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(s.name)}</span>${aiTag(s)}${acts}</button>`;
+    const acts=s.id!=='specall'&&!s.mixOf&&canSide?`<span class="seditx" role="button" tabindex="0" data-srenameside="${esc(s.id)}" title="แก้ไขชื่อวิชา" aria-label="แก้ไขชื่อวิชา ${esc(s.name)}">✏️</span><span class="sdelx" role="button" tabindex="0" data-sdelside="${esc(s.id)}" title="ลบวิชานี้และข้อมูลทั้งหมด" aria-label="ลบวิชา ${esc(s.name)}">🗑</span>`:'';
+    const cur=subjById(P.subject),on=VIEW==='practice'&&(s.id===P.subject||(!!cur&&!!cur.child&&cur.child===s.id&&!sub));
+    return `<button class="subj${sub?' ssub':''}" data-s="${s.id}" aria-current="${on}" title="${esc(subjDisp(s))}"${f?` data-f="${esc((s.name+' '+s.desc+' '+(s.kw||[]).join(' ')).toLowerCase())}"`:''}><span class="sn">${esc(subjDisp(s))}</span>${aiTag(s)}${acts}</button>`;
   };
+  /* หมวดทั่วไป: วิชาหลัก (กลุ่มคณิต ภาษาไทย ภาษาอังกฤษ) แล้วตามด้วยวิชาย่อยเยื้องเข้าไป · วิชาอื่นที่ไม่อยู่ในกลุ่มต่อท้าย */
+  const top=[...SUBJ_MIX.filter(m=>!m.parent),...SUBJ.filter(s=>s.group==='gen'&&!s.child&&!s.parent)];
+  const genHTML=top.map(r=>btn(r,false)+subjKids(r).map(k=>btn(k,false,true)).join('')).join('');
   const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec');
-  const grp=(g,label,list,extra)=>`<div class="sgrp"><button class="ghead" data-g="${g}" aria-expanded="${!!SIDE_OPEN[g]}"><span class="gl">${label}</span><span class="gc">${list.length}</span><span class="caret" aria-hidden="true">▾</span></button>
-    <div class="gbody" ${SIDE_OPEN[g]?'':'hidden'}>${extra||''}<div class="slist">${list.map(x=>btn(x,g==='spec')).join('')}</div>${g==='spec'?'<p class="src ddnone" hidden>ไม่พบหัวข้อที่ค้นหา</p>':''}</div></div>`;
-  document.getElementById('subjects').innerHTML=grp('gen','ความรู้ความสามารถทั่วไป',gen)+grp('spec',SPEC_LABEL,spec,`<input class="tx" type="search" id="ddq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" autocomplete="off" aria-label="ค้นหาหัวข้อ${SPEC_LABEL}">`);
+  const grp=(g,label,list,extra,html)=>`<div class="sgrp"><button class="ghead" data-g="${g}" aria-expanded="${!!SIDE_OPEN[g]}"><span class="gl">${label}</span><span class="gc">${list.length}</span><span class="caret" aria-hidden="true">▾</span></button>
+    <div class="gbody" ${SIDE_OPEN[g]?'':'hidden'}>${extra||''}<div class="slist">${html||list.map(x=>btn(x,g==='spec')).join('')}</div>${g==='spec'?'<p class="src ddnone" hidden>ไม่พบหัวข้อที่ค้นหา</p>':''}</div></div>`;
+  document.getElementById('subjects').innerHTML=grp('gen','ความรู้ความสามารถทั่วไป',gen,'',genHTML)+grp('spec',SPEC_LABEL,spec,`<input class="tx" type="search" id="ddq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" autocomplete="off" aria-label="ค้นหาหัวข้อ${SPEC_LABEL}">`);
   document.querySelectorAll('#subjects .ghead').forEach(h=>h.onclick=()=>{const g=h.dataset.g;SIDE_OPEN[g]=!SIDE_OPEN[g];P.sideOpen=SIDE_OPEN;save();renderSide();if(g==='spec'&&SIDE_OPEN.spec){const q=document.getElementById('ddq');if(q)q.focus()}});
   const dq=document.getElementById('ddq');
   if(dq){dq.oninput=()=>{const q=dq.value.trim().toLowerCase();let n=0;dq.parentElement.querySelectorAll('.subj[data-f]').forEach(b=>{const ok=!q||b.dataset.f.includes(q);b.hidden=!ok;if(ok)n++});dq.parentElement.querySelector('.ddnone').hidden=n>0};
@@ -602,14 +606,14 @@ function renderSide(){
   document.getElementById('mode-now').setAttribute('aria-pressed',P.mode==='now');
   document.getElementById('mode-end').setAttribute('aria-pressed',P.mode==='end');
   if(VIEW!=='practice'){const b=document.getElementById('subparts');if(b)b.remove();return}
-  const s=subj();document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:s.child?(SUBJ.find(x=>x.id===s.child)||{}).name||s.name:s.name;
+  const s=subj(),root=subjRoot(s);document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:subjDisp(root)||s.name;
   /* วิชาที่มีบทย่อย (ภาษาอังกฤษ): ปุ่มเลือกบทใต้ชื่อวิชา · "ทุกบท" = วิชาหลัก */
-  const root=s.child?SUBJ.find(x=>x.id===s.child):s,kids=root?SUBJ.filter(x=>x.child===root.id):[];
+  const kids=subjKids(root),onKid=x=>x.id===s.id||(!!s.parent&&s.parent===x.id);
   let bar=document.getElementById('subparts');
   if(!kids.length){if(bar)bar.remove()}else{
     if(!bar){bar=document.createElement('div');bar.id='subparts';bar.className='seg';bar.setAttribute('role','group');bar.setAttribute('aria-label','เลือกบท');bar.style.cssText='margin-top:8px;display:flex;flex-wrap:wrap;gap:4px';document.getElementById('desc').after(bar)}
-    const lab=x=>x.name.replace(/^.*·\s*/,'');
-    bar.innerHTML=[root,...kids].map(x=>`<button type="button" data-part="${x.id}" aria-pressed="${x.id===s.id}">${esc(x===root?'ทุกบท (ผสม)':lab(x))}</button>`).join('');
+    const lab=x=>x.disp||x.name.replace(/^.*·\s*/,'');
+    bar.innerHTML=[root,...kids].map(x=>`<button type="button" data-part="${x.id}" aria-pressed="${x===root?x.id===s.id:onKid(x)}">${esc(x===root?'ทุกบท (ผสม)':lab(x))}</button>`).join('');
     bar.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{if(P.subject===b.dataset.part)return;P.subject=b.dataset.part;save();renderSide();start(true)});
   }document.getElementById('desc').textContent=`${s.ai&&!/AI/.test(subjDesc(s))?'ใช้ AI สร้างโจทย์ · ':''}${subjDesc(s)} · ระดับรวม ${myLevel()}`;
 }
@@ -661,7 +665,7 @@ function finish(){
   const pts=perfect?Math.round(bonus):passed?1:0;
   if(pts)awardPass(pts);
   save();clearRun();Object.assign(R,{status:'done',score,pct,passed,before,after:myLevel(),pts,streak:P.streak});recordCards(R.items,R.picks);logQs(R.items,R.picks);
-  const sn=(SUBJ.find(s=>s.id===R.subject)||subj()).name,t0=R.t0||Date.now();
+  const sn=(subjById(R.subject)||subj()).name,t0=R.t0||Date.now();
   addHist({at:t0,kind:'practice',title:`ฝึก · ${sn}`,n,score,pct,used:(Date.now()-t0)/1000,groups:[{name:sn,ok:score,n}],viol:0,auto:''});
   render();
 }

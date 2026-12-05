@@ -118,7 +118,7 @@ function aiTag(s){return s&&s.ai?`<span class="aitag" title="วิชานี�
 function subjBtns(list){return list.map(s=>`<button class="hsub" data-hs="${s.id}"><span class="hsn">${esc(s.name)}${aiTag(s)}</span></button>`).join('')}
 function renderHome(){
   if(VIEW!=='home')return;
-  const last=SUBJ.find(s=>s.id===P.subject),li=levelInfo(P.pass),pct=Math.max(0,Math.min(100,((P.pass||0)-li.from)/Math.max(1,li.to-li.from)*100));
+  const last=subjById(P.subject),li=levelInfo(P.pass),pct=Math.max(0,Math.min(100,((P.pass||0)-li.from)/Math.max(1,li.to-li.from)*100));
   head(ME?`สวัสดี ${ME.name}`:'หน้าแรก',ME?'พร้อมฝึกต่อวันนี้หรือยัง เลือกได้เลยด้านล่าง':'เลือกสิ่งที่อยากทำ');
   const el=document.getElementById('sheet'),gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec');
   const H=typeof HIST!=='undefined'?HIST:[],rec=H.slice(-10),avg=rec.length?rec.reduce((a,h)=>a+(h.pct||0),0)/rec.length:null;
@@ -169,7 +169,7 @@ function renderHome(){
   if($('hlog'))$('hlog').onclick=()=>loginDialog();
   if($('hstart'))$('hstart').onclick=()=>$('hpick').scrollIntoView({behavior:'smooth',block:'start'});
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setView(b.dataset.go));
-  const go=id=>{P.subject=id;if(SUBJ.find(s=>s.id===id).group==='spec')P.lastSpec=id;save();setView('practice');renderSide();start(true)};
+  const go=id=>{P.subject=id;if((subjById(id)||{}).group==='spec')P.lastSpec=id;save();setView('practice');renderSide();start(true)};
   el.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>go(b.dataset.hs));
   /* มีชุดที่ทำค้าง: ต่อข้อถัดไปที่ยังไม่ตอบ · ไม่มี: เริ่มชุดใหม่ */
   if($('hlast'))$('hlast').onclick=()=>{if(!resumeRun(last.id))go(last.id)};
@@ -371,7 +371,7 @@ function renderDev(){
     try{
       const f=await fb();
       await f.fs.addDoc(f.fs.collection(f.db,'feedback'),{uid:ME.uid,name:ME.name||'',email:ME.email||'',kind,msg,back,status:'open',
-        ver:APP_VER,build:BUILD,view:VIEW_FROM,subject:(typeof SUBJ!=='undefined'?(SUBJ.find(s=>s.id===P.subject)||{}).name:'')||'',
+        ver:APP_VER,build:BUILD,view:VIEW_FROM,subject:(typeof SUBJ!=='undefined'?(subjById(P.subject)||{}).name:'')||'',
         ua:String(navigator.userAgent||'').slice(0,300),at:f.fs.serverTimestamp()});
       ta.value='';$('fb-back').value='';try{localStorage.removeItem(FB_DRAFT)}catch(e){}
       toast('ส่งถึงผู้พัฒนาแล้ว ขอบคุณครับ 🙏');

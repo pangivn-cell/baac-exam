@@ -83,7 +83,7 @@ async function deleteDocSubject(sid){
 }
 const topicsOf=g=>g==='gen'?GEN_TOPICS:SPEC_TOPICS;
 /* ข้อสอบจริง = ข้อที่ดึงจากไฟล์ข้อสอบตามเอกสาร · ข้อที่ทำถูกแล้วไม่ถูกหยิบมาถามซ้ำ จึงแสดงทั้งจำนวนทั้งหมดและที่เหลือ */
-function subjDesc(s){if(s&&s.sets)return s.desc;/* ชุดตาราง: ไม่ใช้ข้อจากคลัง/บัตรความรู้ */
+function subjDesc(s){if(s&&(s.sets||s.mixOf))return s.desc;/* ชุดตาราง: ไม่ใช้ข้อจากคลัง/บัตรความรู้ */
   const tot=bankFor(s,true).length,left=bankFor(s).length;
   const bt=!tot?'':` · ข้อสอบจริงจากไฟล์ ${tot} ข้อ${left===tot?'':left?` · ยังไม่เคยทำถูก ${left} ข้อ`:' · ทำถูกครบทุกข้อแล้ว (AI จะสร้างโจทย์ใหม่จากเนื้อหาแทน)'}`;
   return subjDesc0(s)+bt}

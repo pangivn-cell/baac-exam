@@ -224,7 +224,25 @@ const noPassage=q=>{if(!q)return false;const s=String(q.stem||'');if(orphanGap(q
 const dupChoices=c=>{const q=c.q||{},ch=(q.choices||[]).map(x=>String(x).replace(CH_LBL,'').trim().toLowerCase());return !spotDiff({...q,choices:ch})&&new Set(ch).size<ch.length};
 /* วิชาภาษาอังกฤษและเมนูแยกส่วน (บทสนทนา/ไวยากรณ์/ศัพท์/อ่าน) · เมนูแยกส่วนใช้คลังของวิชาภาษาอังกฤษ เฉพาะข้อของส่วนนั้น */
 const isEngS=s=>!!s&&(s.id==='eng'||s.child==='eng');
-function bankFor(s,all){if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s);return b.filter(c=>ids.has(c.docId)||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
+/* ภาษาไทยแยกตามแบบข้อสอบ: 0 เรียงประโยค · 1 บทความ/สรุปใจความ · 2 คำที่มักเขียนผิด */
+function thaiPart(q){
+  const st=String(q&&q.stem||''),ch=(q&&Array.isArray(q.choices)?q.choices:[]).map(x=>String(x).trim().replace(/^[ก-ง]\s*[.)]\s*/,''));
+  /* ไม่ใช่ภาษาไทย 3 แบบนี้: อุปมาอุปไมย (ก : ข) · หาตัวที่แตกต่าง (ตัวเลข/อังกฤษ) */
+  if(ch.filter(x=>/\S\s*:\s*\S/.test(x)).length>=3&&/:/.test(st))return -1;
+  if(ch.length&&ch.every(x=>!/[ก-๙]/.test(x)))return -1;
+  if(/แตกต่างกับ(สิ่ง|ข้อความ)ที่กำหนด|ข้อใดแตกต่าง/.test(st))return -1;   /* ความละเอียดแม่นยำ */
+  if(/\S\s*:\s*\S/.test(st)&&/\?|…|\.{3}|_{2,}/.test(st)&&st.length<160)return -1;   /* อุปมาอุปไมยแบบ ก : ข --- ค : ? */
+  if(ch.some(x=>/สรุป(แน่นอน|ได้แน่นอน)?ไม่ได้|ไม่สามารถสรุป/.test(x)))return -1;   /* เงื่อนไขภาษา */
+  if(/เรียง(ลำดับ)?(ประโยค|ข้อความ)|ลำดับ(ของ)?(ข้อความ|ประโยค)|เรียงให้ได้/.test(st)||ch.filter(x=>/^[ก-ฮ]\s*[-–,]\s*[ก-ฮ]\s*[-–,]\s*[ก-ฮ]/.test(x)).length>=3)return 0;
+  if(/เขียนผิด|เขียนถูก|สะกด|ถูกต้องทุกคำ|ผิดทุกคำ|คำใดเขียน|การเขียนคำ|ใช้ตัวการันต์/.test(st))return 2;
+  /* ตัวเลือกเกือบเหมือนกันทุกตัว ต่างกันแค่ตัวสะกด/วรรณยุกต์ = หาคำที่เขียนผิด */
+  const near=(a,b)=>{if(Math.abs(a.length-b.length)>2||a.length>120)return false;let p=[...Array(b.length+1).keys()];for(let x=1;x<=a.length;x++){const c=[x];for(let y=1;y<=b.length;y++)c[y]=Math.min(p[y]+1,c[y-1]+1,p[y-1]+(a[x-1]===b[y-1]?0:1));p=c}return p[b.length]<=3};
+  if(ch.length>=3&&ch[0].length>=15&&ch.slice(1).filter(x=>near(ch[0],x)).length>=2)return 2;
+  return 1;
+}
+function bankFor(s,all){if(s.mixOf)return s.mixOf.flatMap(id=>{const k=subjById(id);return k?bankFor(k,all):[]});
+  if(s.child==='thai'){const t=SUBJ.find(x=>x.id==='thai');return t?bankFor(t,all).filter(c=>thaiPart(c.q)===s.thaiPart):[]}
+  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s);return b.filter(c=>ids.has(c.docId)||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
 /* คลังที่แบ่งระดับไว้ (นับอายุ นับขาสัตว์ บวกเลข): หยิบเฉพาะข้อระดับเดียวกับที่ตัวสร้างโจทย์ใช้ ข้อที่ไม่มีระดับใช้ได้ทุกระดับ */
 const atLevel=(pool,level)=>{if(!level)return pool;const t=new Set(tierMix(level,99).map(x=>x.t));return pool.filter(c=>!c.level||t.has(c.level))};
 /* ---------- ภาษาอังกฤษ 4 ส่วน (แบบข้อสอบ ธ.ก.ส./ก.พ.): Conversation · Structure/Grammar · Vocabulary · Reading ----------
@@ -266,7 +284,22 @@ function bankQ(c,s){
   q.ansAI=c.ansSrc==='AI';if(c.fixedAt)q.fixedAt=c.fixedAt;if(isEngS(s))engTag(q);return q;
 }
 /* without AI: questions straight from the bank (+ the local generator for subjects that have one) */
+/* วิชากลุ่ม (คณิตศาสตร์ / การคิดวิเคราะห์ ฯลฯ): สุ่มวิชาย่อยทีละก้อน แล้วใช้ตัวสร้างของวิชานั้น
+   วิชาแบบชุดหรือแบบรูปเดียว (ตาราง นับของ) ได้ 3 ข้อติดกันจากชุดเดียว · วิชาที่ต้องใช้ AI ใช้เฉพาะข้อจากคลัง */
+function mixOffline(s,level,n){
+  const kids=s.mixOf.map(subjById).filter(k=>k&&(!k.ai||bankFor(k).length)),out=[];
+  for(let g=0;out.length<n&&kids.length&&g<n*4;g++){
+    /* วิชาที่ออกทีละ 3 ข้อ ถูกเลือกน้อยลง 3 เท่า ทุกวิชาย่อยจึงได้จำนวนข้อใกล้เคียงกัน */
+    const blk=k=>k.sets||k.scene?3:1,w=kids.map(k=>1/blk(k)),tw=w.reduce((a,b)=>a+b,0);let r=Math.random()*tw,ki=0;while(ki<kids.length-1&&(r-=w[ki])>0)ki++;
+    const k=kids[ki],want=Math.min(blk(k),n-out.length);
+    let got=[];
+    try{got=k.ai?pickBank(atLevel(bankFor(k),level),want).map(c=>bankQ(c,k)):offlineItems(k,level,want)}catch(e){got=[]}
+    out.push(...got.slice(0,want).map(q=>({...q,sub:q.sub||k.id,subName:q.subName||k.name})));
+  }
+  return out.slice(0,n);
+}
 function offlineItems(s,level,n){
+  if(s.mixOf)return mixOffline(s,level,n);
   /* วิชาแบบชุด (1 ตาราง หลายข้อ): เรียงตามชุด ไม่สลับ ไม่ผสมข้อจากคลัง */
   if(s.sets)return (typeof fixAll==='function'?fixAll:x=>x)(localItems(s,level,n));
   const pool=atLevel(bankFor(s),level),k=s.ai?Math.min(n,pool.length):Math.min(pool.length,Math.round(n*(s.bankShare!=null?s.bankShare:.4)));   /* bankShare = สัดส่วนข้อจากคลังต่อชุด (ที่เหลือจากตัวสร้าง) */

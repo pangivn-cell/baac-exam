@@ -14,10 +14,13 @@ const SUBJ_BASE=[
  {id:'logic',name:'เงื่อนไขภาษา',desc:'ให้ข้อความเงื่อนไข 2–3 ข้อ แล้วเลือกข้อสรุปที่ถูกต้อง',ai:false},
  {id:'oper',name:'โอเปอเรชั่น',desc:'แบบข้อสอบจริง: ให้ตัวอย่าง เช่น 3 * 2 = 11, 3 * 8 = 17 แล้วหา 4 * 9 = ? (ผู้สอบหากติกาเอง) · ระดับสูงมีถามตัวที่หายไป · มีแบบกำหนดกติกาให้ (a ★ b = 2a + b) ปนบ้าง · เฉลยบอกวิธีหากติกาทีละขั้น',ai:false},
  {id:'thai',name:'ภาษาไทย',desc:'การเข้าใจภาษา การใช้ภาษา เรียงประโยค และคำผิด · โจทย์สร้างโดย AI',ai:true},
+ {id:'thai_order',name:'ภาษาไทย · เรียงประโยค',desc:'เรียงลำดับข้อความ/ประโยค 4–5 ส่วน (ก ข ค ง) ให้ได้ใจความที่ถูกต้องและสละสลวย แบบข้อสอบ ก.พ. · เฉลยบอกวิธีหาประโยคแรก คำเชื่อม และลำดับเหตุผล',ai:true,thaiPart:0,child:'thai'},
+ {id:'thai_read',name:'ภาษาไทย · บทความ / การสรุปใจความ',desc:'อ่านบทความหรือข้อความสั้น แล้วตอบใจความสำคัญ จุดประสงค์ของผู้เขียน ข้อสรุป การตีความ และคำถามจากเนื้อเรื่อง · เฉลยชี้ประโยคในบทความที่ใช้ตอบ',ai:true,thaiPart:1,child:'thai'},
+ {id:'thai_spell',name:'ภาษาไทย · คำที่มักเขียนผิด',desc:'เลือกคำที่เขียนถูก/ผิด คำที่มักสะกดผิด การันต์ วรรณยุกต์ คำยืม ตามพจนานุกรมฉบับราชบัณฑิตยสถาน · เฉลยบอกคำที่ถูกพร้อมเทคนิคจำ',ai:true,thaiPart:2,child:'thai'},
  {id:'eng',name:'ภาษาอังกฤษ',desc:'4 ส่วนแบบข้อสอบจริง: Conversation บทสนทนา · Structure/Grammar โครงสร้างและไวยากรณ์ · Vocabulary คำศัพท์ · Reading การอ่านจับใจความ · ระบบสร้างโจทย์เอง เฉลยภาษาไทยพร้อมเทคนิค',ai:false},
  {id:'eng_conv',name:'อังกฤษ · บทสนทนา (Conversation)',desc:'สถานการณ์ทั่วไป การทักทาย การขอร้อง การตอบคำถาม และสำนวนภาษาที่ใช้บ่อย · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:0,child:'eng'},
- {id:'eng_vocab',name:'อังกฤษ · คำศัพท์ (Vocabulary)',desc:'คำศัพท์ในชีวิตประจำวัน ที่ทำงาน การศึกษา และข่าวสารทั่วไป รวมถึงคำเหมือน คำตรงข้าม และรากศัพท์ · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:2,child:'eng'},
  {id:'eng_gram',name:'อังกฤษ · ไวยากรณ์ (Grammar)',desc:'Parts of speech, Tenses, Subject-Verb Agreement, Active/Passive Voice, If-Clause และการเปรียบเทียบ · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:1,child:'eng'},
+ {id:'eng_vocab',name:'อังกฤษ · คำศัพท์ (Vocabulary)',desc:'คำศัพท์ในชีวิตประจำวัน ที่ทำงาน การศึกษา และข่าวสารทั่วไป รวมถึงคำเหมือน คำตรงข้าม และรากศัพท์ · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:2,child:'eng'},
  {id:'eng_read',name:'อังกฤษ · การอ่านจับใจความ (Reading)',desc:'อ่านบทความสั้น อีเมล หรือประกาศ เพื่อหาใจความสำคัญและรายละเอียด · เฉลยภาษาไทยพร้อมเทคนิค',ai:false,engPart:3,child:'eng'},
  {id:'dir',name:'ทิศทาง',desc:'อ่านแผนที่ การเดินและหันตามทิศ ระยะทาง (มีแผนที่ประกอบ)',ai:false},
  {id:'data',name:'การวิเคราะห์ข้อมูล',desc:'1 ตาราง 5 คำถาม แบบข้อสอบจริง: หาช่อง ? จากอัตราการเปลี่ยนแปลง (%) และแถวรวม ร้อยละของทั้งหมด เทียบค่ามากสุด · มีกราฟแท่ง/กราฟเส้นสลับ · ระบบคำนวณเฉลยเอง พร้อมวิธีคิดทีละขั้น',ai:false,sets:5},
@@ -46,6 +49,34 @@ const SUBJ_CFG_KEY='exam-subjects';
 let SUBJ_CFG={add:[],hide:[],rename:{},alias:{}};
 try{SUBJ_CFG={add:[],hide:[],rename:{},alias:{},...(JSON.parse(localStorage.getItem(SUBJ_CFG_KEY)||'null')||{})}}catch(e){}
 /* สร้าง SUBJ/SPEC ใหม่จาก SUBJ_CFG — เรียกซ้ำได้ตลอดโดยไม่ต้องรีโหลดหน้า */
+/* ---------- กลุ่มวิชาในหมวดความรู้ความสามารถทั่วไป ----------
+   วิชากลุ่ม (เลือกแล้วสุ่มผสมโจทย์จากวิชาย่อย) อยู่ใน SUBJ_MIX ไม่อยู่ใน SUBJ เพื่อไม่ให้ถูกนับเป็นหัวข้อของบัตรความรู้/ข้อสอบ/สอบจริง
+   kids: id วิชาย่อยตามลำดับในเมนู · '@ชื่อ' = วิชาที่แอดมินเพิ่มซึ่งชื่อขึ้นต้นด้วยคำนั้น */
+const MIX_BASE=[
+ {id:'mathall',name:'คณิตศาสตร์ / การคิดวิเคราะห์',desc:'สุ่มผสมโจทย์จากทุกวิชาย่อย: อนุกรม คณิตทั่วไป ตาราง เงื่อนไขสัญลักษณ์ อุปมาอุปไมย เงื่อนไขภาษา โอเปอเรชั่น อัตราส่วน ทิศทาง นับขา/อายุ/สิ่งของ พื้นที่ ความเร็ว บวกเลข และมิติสัมพันธ์ · เลือกวิชาย่อยด้านล่างเพื่อฝึกเฉพาะเรื่อง',
+  kids:['series','math','data','ineq','@อุปมา','logic','oper','ratio','dir','count3','area','speed','addseq','spatial']},
+ {id:'count3',name:'นับขา / นับอายุ / นับสิ่งของ',desc:'สุ่มผสมโจทย์นับขาสัตว์ นับอายุ และนับสิ่งของจากรูป',parent:'mathall',kids:['animallegs','agecount','countobj']},
+];
+const SUBJ_MIX=[];
+/* ชื่อที่แสดงในเมนูตามการแบ่งวิชาใหม่ (ชื่อจริงของวิชาใช้ผูกกับคลังข้อสอบ จึงไม่เปลี่ยน) */
+const SUBJ_DISP={math:'คณิตทั่วไป',data:'ตาราง',ratio:'อัตราส่วน / ร้อยละ',speed:'ความเร็ว / ระยะทาง',area:'หาพื้นที่',addseq:'บวกเลขหลายจำนวน',
+  eng_conv:'Conversation',eng_gram:'Grammar',eng_vocab:'Vocabulary',eng_read:'Reading',thai_order:'เรียงประโยค',thai_read:'บทความ / การสรุปใจความ',thai_spell:'คำที่มักเขียนผิด'};
+const subjById=id=>SUBJ.find(s=>s.id===id)||SUBJ_MIX.find(s=>s.id===id);
+const subjDisp=s=>s?(s.disp||s.name):'';
+/* วิชาย่อยของวิชาหลัก (ภาษาไทย/อังกฤษ = child · กลุ่มคณิต = parent) */
+const subjKids=root=>!root?[]:root.mixOf?root.mixOf.map(subjById).filter(Boolean):SUBJ.filter(x=>x.child===root.id);
+/* วิชาหลักบนสุดของวิชานี้ */
+function subjRoot(s){let r=s,g=0;while(r&&g++<5){const up=r.child?subjById(r.child):r.parent?subjById(r.parent):null;if(!up)break;r=up}return r}
+function buildMix(){
+  SUBJ_MIX.length=0;
+  for(const m of MIX_BASE)SUBJ_MIX.push({...m,ai:false,group:'gen',mixOf:[]});
+  for(const m of SUBJ_MIX){
+    m.mixOf=m.kids.map(k=>k[0]==='@'?(SUBJ.find(s=>s.group==='gen'&&!s.doc&&String(s.name).startsWith(k.slice(1)))||{}).id:k).filter(id=>id&&subjById(id));
+    for(const id of m.mixOf){const s=subjById(id);if(s)s.parent=m.id}
+  }
+  for(const s of SUBJ)if(SUBJ_DISP[s.id]&&!(SUBJ_CFG.rename||{})[s.id])s.disp=SUBJ_DISP[s.id];
+  const an=SUBJ.find(s=>s.parent==='mathall'&&/^อุปมา/.test(s.name));if(an)an.disp='อุปมาอุปไมย';
+}
 const TABLE_SUBJ=/^ตาราง/;
 /* วิชาที่ถูกรวมเข้าวิชาอื่น: id เดิม → id ใหม่ (ใช้ตอนกด "ทำต่อ" ของรอบที่ค้างไว้) */
 const SUBJ_REDIRECT={};
@@ -76,6 +107,7 @@ function rebuildSubjects(){
   SUBJ_ALL=SUBJ.map(s=>({id:s.id,name:s.name,group:s.group,custom:!!s.custom}));
   for(const id of SUBJ_CFG.hide||[]){const i=SUBJ.findIndex(s=>s.id===id);if(i>=0)SUBJ.splice(i,1);const j=SPEC.findIndex(x=>x[0]===id);if(j>=0)SPEC.splice(j,1)}
   GEN_TOPICS=SUBJ.filter(s=>s.group==='gen'&&!s.child).map(s=>s.name);
+  buildMix();
   if(typeof refreshSpecTopics==='function')refreshSpecTopics();
 }
 let SUBJ_ALL=[],GEN_TOPICS=[];

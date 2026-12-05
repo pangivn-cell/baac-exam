@@ -49,6 +49,8 @@ try{SUBJ_CFG={add:[],hide:[],rename:{},alias:{},...(JSON.parse(localStorage.getI
 const TABLE_SUBJ=/^ตาราง/;
 /* วิชาที่ถูกรวมเข้าวิชาอื่น: id เดิม → id ใหม่ (ใช้ตอนกด "ทำต่อ" ของรอบที่ค้างไว้) */
 const SUBJ_REDIRECT={};
+/* ชื่อวิชาเดิม → ชื่อวิชาที่รวมเข้าไป (คอร์สวิดีโอที่ตั้งชื่อวิชาเดิมไว้ ไปรวมกับวิชาใหม่) */
+const SUBJ_NAME_MAP={};
 function rebuildSubjects(){
   SUBJ.length=0;SPEC.length=0;
   for(const s of SUBJ_BASE)SUBJ.push({...s});
@@ -69,7 +71,7 @@ function rebuildSubjects(){
   for(const a of SUBJ_CFG.add||[]){const s=SUBJ.find(x=>x.id===a.id);if(s)s.custom=true}
   /* วิชาที่แอดมินเพิ่มชื่อขึ้นต้นด้วย "ตาราง" ซ้ำกับวิชาการวิเคราะห์ข้อมูล (ตัวสร้างโจทย์ตารางเดียวกัน): รวมเข้าวิชานั้น ไม่แสดงแยก */
   for(let i=SUBJ.length-1;i>=0;i--){const s=SUBJ[i];
-    if(s.custom&&s.group==='gen'&&TABLE_SUBJ.test(String(s.name).trim())){SUBJ_REDIRECT[s.id]='data';const d=SUBJ.find(x=>x.id==='data');if(d)d.kw=[...(d.kw||[]),s.name];SUBJ.splice(i,1)}}
+    if(s.custom&&s.group==='gen'&&TABLE_SUBJ.test(String(s.name).trim())){SUBJ_REDIRECT[s.id]='data';const d=SUBJ.find(x=>x.id==='data');if(d){d.kw=[...(d.kw||[]),s.name];SUBJ_NAME_MAP[s.name]=d.name}SUBJ.splice(i,1)}}
   /* ซ่อนรายวิชา: เอาออกจากเมนูและการสร้างโจทย์ ข้อมูลในคลังยังอยู่ (เปิดกลับได้) */
   SUBJ_ALL=SUBJ.map(s=>({id:s.id,name:s.name,group:s.group,custom:!!s.custom}));
   for(const id of SUBJ_CFG.hide||[]){const i=SUBJ.findIndex(s=>s.id===id);if(i>=0)SUBJ.splice(i,1);const j=SPEC.findIndex(x=>x[0]===id);if(j>=0)SPEC.splice(j,1)}

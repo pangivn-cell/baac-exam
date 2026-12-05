@@ -157,7 +157,7 @@ function withCard(q,doc){
 }
 const figCards=()=>activeCards().filter(c=>(c.figs||[]).some(id=>hasFig(id)&&!junkFig(id)&&!textFig(id)));
 /* ไฟล์ที่ “เชื่อมต่อกับรายวิชา” ไว้: บัตรของไฟล์นั้นใช้ได้กับทุกวิชาที่ผูกไว้ โดยไม่ต้องย้ายบัตร */
-const docSubsOf=id=>{const d=DOCS.find(x=>x.id===id);return (d&&Array.isArray(d.subs))?d.subs:[]};
+const docSubsOf=id=>{const d=DOCS.find(x=>x.id===id),s=(d&&Array.isArray(d.subs))?d.subs:[],m=typeof DOC_MERGE!=='undefined'&&DOC_MERGE[id];return m&&!s.includes(m)?[...s,m]:s};
 const inSubj=(c,name)=>c.topic===name||docSubsOf(c.docId).includes(name);
 /* ---------- question bank: questions taken as-is from files uploaded as "ข้อสอบ/ตัวอย่างโจทย์" ---------- */
 const BUILTIN_RAW=[...(typeof BUILTIN_BANK!=='undefined'?BUILTIN_BANK:[]),...(typeof ADDSEQ_BANK!=='undefined'?ADDSEQ_BANK:[]),...(typeof AGE_BANK!=='undefined'?AGE_BANK:[]),...(typeof ANIMAL_BANK!=='undefined'?ANIMAL_BANK:[])];

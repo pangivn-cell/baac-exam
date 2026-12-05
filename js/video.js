@@ -31,7 +31,7 @@ async function loadVideos(force){
 /* หัวข้อให้เลือกตอนเพิ่มคลิป: วิชาในระบบ + หัวข้อที่คลิปเดิมใช้อยู่ */
 function vidSubjects(){
   const s=new Set((typeof SUBJ!=='undefined'?SUBJ:[]).filter(x=>!x.doc&&x.id!=='specall').map(x=>x.name));
-  for(const v of VIDEO.list||[])if(v.subject)s.add(v.subject);
+  for(const v of VIDEO.list||[])if(v.subject)s.add((typeof SUBJ_NAME_MAP!=='undefined'&&SUBJ_NAME_MAP[v.subject])||v.subject);
   return [...s];
 }
 const vidSubOpts=cur=>`<option value="">ไม่ระบุวิชา</option>${vidSubjects().map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}`;
@@ -60,7 +60,7 @@ const NO_SUBJ='ไม่ระบุวิชา';
 const vOrd=v=>typeof v.ord==='number'?v.ord:(+v.at||0);
 function vidCourses(){
   const m=new Map();
-  for(const v of VIDEO.list||[]){const k=v.subject||NO_SUBJ;if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
+  for(const v of VIDEO.list||[]){const k0=v.subject||NO_SUBJ,k=(typeof SUBJ_NAME_MAP!=='undefined'&&SUBJ_NAME_MAP[k0])||k0;if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
   return [...m].map(([name,clips])=>{
     clips.sort((a,b)=>vOrd(a)-vOrd(b));                            /* ลำดับบทเรียน: ที่จัดไว้ (ord) หรือลำดับที่เพิ่ม */
     const s=(typeof SUBJ!=='undefined'?SUBJ:[]).find(x=>x.name===name);

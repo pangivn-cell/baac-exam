@@ -3,6 +3,10 @@
 /* วิชาจากไฟล์: ชื่อเดียวกันแสดงในเมนูแค่วิชาเดียว (เช่น อัปโหลดไฟล์เดิมซ้ำ หรือมีทั้งในเครื่องและในคลังกลาง) ใช้ชุดในคลังกลางก่อน */
 const docBase=d=>d.name.replace(/\.[^.]+$/,'').trim();
 const docKey=d=>docBase(d).toLowerCase().replace(/\s+/g,' ');
+/* เทียบชื่อวิชาแบบหลวม: ตัด "ศาสตร์" ช่องว่าง และนามสกุลไฟล์ */
+const subjNorm=n=>String(n||'').toLowerCase().replace(/\.[a-z0-9]{2,4}$/,'').replace(/ศาสตร์/g,'').replace(/\s+/g,'');
+/* ไฟล์ที่ถูกรวมเข้าวิชาที่มีอยู่: docId → ชื่อวิชา (questions.js docSubsOf ใช้นับข้อเข้าวิชานั้น) */
+const DOC_MERGE={};
 function syncDocSubjects(){
   for(let i=SUBJ.length-1;i>=0;i--)if(SUBJ[i].doc)SUBJ.splice(i,1);
   const seen=new Set(SUBJ.map(s=>String(s.name).trim().toLowerCase().replace(/\s+/g,' ')));
@@ -12,7 +16,12 @@ function syncDocSubjects(){
     if(!docMine(d))continue;
     if(!d.central&&(!d.pages||!d.pages.length)&&!CARDS.some(c=>c.docId===d.id))continue;
     /* วิชาจากไฟล์ที่ถูกรวมเข้าวิชาอื่นแล้ว (ซ่อนจากเมนูของทุกคนผ่าน config) */
-    if(!d.show||hid.has(d.id)||(SUBJ_CFG.hide||[]).includes('doc_'+d.id)||seen.has(docKey(d)))continue;seen.add(docKey(d));
+    if(!d.show||hid.has(d.id)||(SUBJ_CFG.hide||[]).includes('doc_'+d.id)||seen.has(docKey(d)))continue;
+    /* ชื่อซ้ำกับวิชาที่มีอยู่ (เช่น "คณิตทั่วไป" = "คณิตศาสตร์ทั่วไป"): รวมเข้าวิชานั้นเป็นค่าเริ่มต้น ข้อสอบในไฟล์นับเป็นของวิชานั้น */
+    {const nm=d.label||docBase(d),al=(SUBJ_CFG.alias||{})[nm],tops=new Set(CARDS.filter(c=>c.docId===d.id).map(c=>c.topic)),one=tops.size===1?[...tops][0]:null;
+      /* หรือข้อทั้งไฟล์เป็นหัวข้อของวิชาที่มีอยู่วิชาเดียว (เช่น ไฟล์ชื่อตัวเลขที่ข้อทั้งหมดเป็นอุปมาอุปมัย) */
+      const tg=SUBJ.find(s=>!s.doc&&(s.name===al||subjNorm(s.name)===subjNorm(nm)))||(one&&(d.group||'spec')==='gen'&&SUBJ.find(s=>!s.doc&&s.group==='gen'&&s.name===one));if(tg){DOC_MERGE[d.id]=tg.name;SUBJ_REDIRECT['doc_'+d.id]=tg.id;SUBJ_NAME_MAP[nm]=tg.name;continue}}
+seen.add(docKey(d));
     SUBJ.push({id:'doc_'+d.id,name:d.label||docBase(d),desc:'',ai:true,group:d.group||'spec',doc:d.id});
   }
 }

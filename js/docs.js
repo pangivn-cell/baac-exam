@@ -2,7 +2,7 @@
    รายการที่เลือกเก็บที่ Firestore config/dlshare {ids:[รหัสชุดหลัก]} · ผู้ที่ล็อกอินเห็นรายการและโหลดไฟล์ต้นฉบับ (จาก Google Drive) ได้ */
 const DL={ids:null,at:0,q:'',edit:false,busy:new Set(),err:''};
 const dlBase=d=>String(d.cloudId||d.id).replace(/_\d+$/,'');
-const dlName=n=>String(n||'เอกสาร').replace(/ \(ส่วนที่ \d+\)$/,'').replace(/^[0-9a-f]{20,}_(?=\d)/i,'').replace(/^\d{12,}_(?=\d)/,'');
+const dlName=n=>String(n||'เอกสาร').replace(/ \(ส่วนที่ \d+\)$/,'').replace(/^[0-9a-f]{20,}_/i,'').replace(/^\d{12,}_(?=\d)/,'');
 /* ชุดในคลังกลาง รวมไฟล์ที่ถูกแบ่งเป็นหลายส่วนให้เหลือเล่มเดียว */
 function dlPacks(){
   const m=new Map();

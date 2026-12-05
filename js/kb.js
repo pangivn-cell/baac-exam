@@ -1127,11 +1127,10 @@ function detectKind(pages,name){
 function docOptHTML(g,show,kind,noShare,withKind){
   return `${withKind?`<fieldset class="ufs"><legend>ประเภทไฟล์ (ระบบตรวจให้อัตโนมัติ เปลี่ยนได้ถ้าผิด)</legend>${radio('uk','kb',kind||'kb','เนื้อหา/คลังข้อมูล','ตำรา คู่มือ ระเบียบ สรุปเนื้อหา · AI ย่อยเป็นบัตรความรู้แล้วคิดโจทย์ใหม่')}${radio('uk','exam',kind||'kb','ข้อสอบ/ตัวอย่างโจทย์','ข้อสอบเก่า แนวข้อสอบ แบบฝึกหัด · ดึงทุกข้อมาใช้ตรงๆ และเป็นแบบอย่างสร้างข้อใหม่')}</fieldset>`:''}
     <fieldset class="ufs"><legend>กลุ่มวิชาของเอกสาร</legend>${radio('ug','spec',g,'ความรู้เฉพาะตำแหน่ง','สินเชื่อ NCB PDPA ระเบียบ ธ.ก.ส. ฯลฯ')}${radio('ug','gen',g,'ความรู้ความสามารถทั่วไป','คณิตศาสตร์ อนุกรม เงื่อนไข ภาษาไทย ภาษาอังกฤษ')}</fieldset>
-    <label class="rad"><input type="checkbox" id="unoshare"${noShare?' checked':''}><span><b>เก็บไว้ใช้คนเดียว ไม่ส่งเข้าคลังกลาง</b><span class="src">ปกติไฟล์ที่ประมวลผลเสร็จจะถูกส่งเข้าคลังกลางให้ทุกคนใช้อัตโนมัติ ห้ามส่งเอกสารลับหรือข้อมูลส่วนบุคคลของผู้อื่น</span></span></label>
-    <fieldset class="ufs"><legend>การใช้งาน</legend>${radio('us','db',show?'show':'db','ใช้เป็นฐานข้อมูลอย่างเดียว','AI ย่อยความรู้แล้วนำไปออกข้อสอบในวิชาของกลุ่มนี้ตามหัวข้อที่ตรงกัน')}${radio('us','show',show?'show':'db','แสดงเป็นรายวิชาด้วย','มีวิชาชื่อเดียวกับไฟล์ในกลุ่มนี้ ไว้ฝึกจากเอกสารนี้โดยเฉพาะ')}</fieldset>`;
+    <fieldset class="ufs"><legend>การใช้งาน</legend>${radio('us','db',show?'show':'db','ใช้เป็นฐานข้อมูลอย่างเดียว','AI ย่อยความรู้แล้วนำไปออกข้อสอบในวิชาของกลุ่มนี้ตามหัวข้อที่ตรงกัน')}${radio('us','show',show?'show':'db','แสดงเป็นรายวิชาด้วย','แสดงในเมนูด้วยชื่อวิชาที่เลือกหรือตั้งด้านบน (ถ้าให้ AI จัดหัวข้อเอง ใช้ชื่อไฟล์) · ตั้งวิชาใหม่จะแสดงในเมนูเสมอ')}</fieldset>`;
 }
 const readSubjOpt=()=>{const v=(document.getElementById('usub')||{}).value||'';if(v!=='__new')return{topic:v,newSubj:false};const n=((document.getElementById('unewsub')||{}).value||'').trim();return n?{topic:n,newSubj:true,topicDesc:((document.getElementById('unewdesc')||{}).value||'').trim()}:{topic:'',newSubj:false}};
-const readDocOpt=()=>({noShare:!!(document.getElementById('unoshare')||{}).checked,kind:(document.querySelector('#dlg input[name="uk"]:checked')||{}).value||'kb',group:(document.querySelector('#dlg input[name="ug"]:checked')||{}).value||'spec',show:((document.querySelector('#dlg input[name="us"]:checked')||{}).value)==='show'});
+const readDocOpt=()=>({noShare:false,/* ทุกไฟล์เข้าคลังกลาง */kind:(document.querySelector('#dlg input[name="uk"]:checked')||{}).value||'kb',group:(document.querySelector('#dlg input[name="ug"]:checked')||{}).value||'spec',show:((document.querySelector('#dlg input[name="us"]:checked')||{}).value)==='show'});
 /* ลายนิ้วมือไฟล์ SHA-256 */
 async function fileSha(buf){try{const h=await crypto.subtle.digest('SHA-256',buf instanceof ArrayBuffer?buf:buf.buffer||buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
 /* ลายนิ้วมือเนื้อหา: ไฟล์เดียวกันแต่บันทึกใหม่/เปลี่ยนชื่อ จะได้ค่าเดียวกัน (ตัดช่องว่างซ้ำ) */
@@ -1162,13 +1161,14 @@ async function handleFiles(files,opt){
   let driveOK=false;
   if(!opt){
     if(ME){try{await ensureSrcDirs();driveOK=SRC.dirs.some(d=>d.up)}catch(e){}}
-    const df=driveOK&&P.upFirst!==false;
     if(await modal(`<p class="mt">อัปโหลด ${files.length} ไฟล์</p><p class="src">${esc(files.map(f=>f.name).join(', ')).slice(0,200)}</p>
-      ${driveOK?`<fieldset class="ufs"><legend>วิธีอัปโหลด</legend><label class="rad"><input type="checkbox" id="udrivefirst"${df?' checked':''}><span><b>อัปโหลดขึ้น Google Drive ก่อน แล้วค่อยย่อยทีหลัง</b><span class="src">ไฟล์ขึ้น Drive ทันที ระบบย่อยให้เบื้องหลัง ปิดหน้านี้ได้ ไม่ต้องรอ · กลับมาเปิดเว็บอีกครั้ง (เครื่องเดิม) ระบบทำต่อจาก Drive ให้เอง</span></span></label><p class="src">ถ้าไม่ติ๊ก ระบบจะอ่านและย่อยในเครื่องนี้ก่อนเหมือนเดิม (ต้องเปิดหน้านี้ไว้จนเสร็จ)</p></fieldset>`:''}
       ${subjPickHTML('')}${docOptHTML(P.upGroup||'spec',!!P.upShow,P.upKind||'kb')}`,[{t:'ยกเลิก'},{t:'อัปโหลด',cls:'primary'}])!==1)return;
     opt={...readDocOpt(),...readSubjOpt()};
+    /* ตั้งวิชาใหม่ = ให้แสดงเป็นรายวิชาด้วยชื่อที่ตั้ง (ไม่ใช่ชื่อไฟล์) */
+    if(opt.newSubj)opt.show=true;
     P.upGroup=opt.group;P.upShow=opt.show;P.upKind=opt.kind;
-    if(driveOK){opt.driveFirst=!!(document.getElementById('udrivefirst')||{}).checked;P.upFirst=opt.driveFirst}
+    /* ขึ้น Google Drive ก่อนเสมอ (ยังไม่ล็อกอิน/ยังไม่ตั้ง Drive จึงอ่านในเครื่อง) */
+    opt.driveFirst=driveOK;
     save();
   }
   const wantDrive=opt.driveFirst===true;
@@ -1187,7 +1187,7 @@ async function handleFiles(files,opt){
       const old=DOCS.find(d=>d.name===f.name&&!d.central);
       /* อัปโหลดไฟล์เดิม (ชื่อเดิม + เนื้อหาเดิม): อัปเดตแค่การตั้งค่า ไม่ประมวลผลซ้ำ */
       if(old&&old.sha&&old.sha===sha){
-        Object.assign(old,{group:opt.group,show:opt.show,noShare:!!opt.noShare,topic:opt.topic||old.topic,newSubj:opt.newSubj||old.newSubj,topicDesc:opt.topicDesc||old.topicDesc});
+        Object.assign(old,{group:opt.group,show:opt.show,noShare:!!opt.noShare,topic:opt.topic||old.topic,label:opt.topic||old.label||'',newSubj:opt.newSubj||old.newSubj,topicDesc:opt.topicDesc||old.topicDesc});
         await saveDoc(old);syncDocSubjects();if(typeof syncPushMeta==='function')syncPushMeta(old);
         UPQ.splice(UPQ.indexOf(job),1);
         toast(`${f.name} มีอยู่ในเครื่องแล้วและเนื้อหาเหมือนเดิม · ${old.stage==='ready'?'ไม่ประมวลผลซ้ำ':'ทำต่อจากจุดเดิม'}`);
@@ -1218,7 +1218,7 @@ async function handleFiles(files,opt){
       }
       if(old){if(old.sha&&old.sha!==sha&&typeof syncDeleteDoc==='function')syncDeleteDoc(old);const ids=CARDS.filter(c=>c.docId===old.id).map(c=>c.id);CARDS=CARDS.filter(c=>c.docId!==old.id);try{await kbDelMany('cards',ids)}catch(e){}await dropFigs(docFigs(old.id).map(f=>f.id));try{await kbDelMany('files',[old.id])}catch(e){}dropBuf(old.id);DOCS.splice(DOCS.indexOf(old),1)}
       if(up){
-        const doc={id:old?old.id:newId(),name:f.name,sha,kindAuto:true,topic:opt.topic||'',newSubj:!!opt.newSubj,topicDesc:opt.topicDesc||'',type:ext,size:f.size,at:Date.now(),unit:'หน้า',pages:[],chars:0,bad:[],
+        const doc={id:old?old.id:newId(),name:f.name,sha,kindAuto:true,topic:opt.topic||'',label:opt.topic||'',newSubj:!!opt.newSubj,topicDesc:opt.topicDesc||'',type:ext,size:f.size,at:Date.now(),unit:'หน้า',pages:[],chars:0,bad:[],
           group:opt.group,show:opt.show,kind:'kb',noShare:!!opt.noShare,figPages:[],stage:'queued',ocrDone:[],digDone:0,summ:[],err:'',cardsResetAt:Date.now(),delCards:[],
           ownerUid:ME?ME.uid:'',driveId:up.id,driveDir:up.dir||'',srcFile:up.id,stored:'drive'};
         if(activeAI())keepBuf(doc.id,buf);
@@ -1233,7 +1233,7 @@ async function handleFiles(files,opt){
         const txtSha=await textShaOf(r.pages);
         const dupText=txtSha?DOCS.find(d=>d!==old&&d.txtSha===txtSha):null;
         if(dupText){UPQ.splice(UPQ.indexOf(job),1);toast(`${f.name} มีเนื้อหาเดียวกับ "${dupText.name}" · ข้ามไฟล์ซ้ำ`,'bad');renderKB();continue}
-        const doc={id:old?old.id:newId(),name:f.name,sha,txtSha,kindAuto:true,topic:opt.topic||'',newSubj:!!opt.newSubj,topicDesc:opt.topicDesc||'',type:r.ext,size:f.size,at:Date.now(),unit:r.unit,pages:r.pages,chars:r.chars,bad:r.bad||[],group:opt.group,show:opt.show,kind:detectKind(r.pages,f.name),noShare:!!opt.noShare,
+        const doc={id:old?old.id:newId(),name:f.name,sha,txtSha,kindAuto:true,topic:opt.topic||'',label:opt.topic||'',newSubj:!!opt.newSubj,topicDesc:opt.topicDesc||'',type:r.ext,size:f.size,at:Date.now(),unit:r.unit,pages:r.pages,chars:r.chars,bad:r.bad||[],group:opt.group,show:opt.show,kind:detectKind(r.pages,f.name),noShare:!!opt.noShare,
           figPages:r.figPages||[],stage:(r.bad&&r.bad.length)||(r.figPages&&r.figPages.length)?'ocr':'digest',ocrDone:[],digDone:0,summ:[],err:'',cardsResetAt:Date.now(),delCards:[],ownerUid:ME?ME.uid:'',
           warn:r.figSkipped?`มีรูป ${r.figSkipped} รูปที่ระบบแสดงไม่ได้ (เช่น EMF/WMF หรือรูปที่ลิงก์ไว้นอกไฟล์) ถ้าเป็นรูปโจทย์ แนะนำบันทึกเอกสารเป็น PDF แล้วอัปโหลดใหม่`:''};
         if(r.figs&&r.figs.length)await saveFigs(r.figs.map(f=>({...f,docId:doc.id})));

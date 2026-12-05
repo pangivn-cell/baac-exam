@@ -76,7 +76,7 @@ function syncDocFromMeta(m){
   const id=m.localId||(/^l/.test(m.id)&&!m.sha?m.id.slice(1):m.id),figs=Array.isArray(m.figs)?m.figs:[];
   return{id,name:m.name||'เอกสาร',sha:m.sha||'',driveId:m.driveId||'',srcFile:m.srcFile||'',size:m.size||0,...(m.video&&m.video.vid?{video:m.video,type:'video'}:{}),
     type:m.type||'',unit:m.unit||'หน้า',chars:m.chars||0,pages:[],bad:m.bad||[],figPages:m.figPages||[],
-    group:m.group||'spec',show:m.show!==false,kind:m.kind||'kb',topic:topicName(m.topic||''),topicDesc:'',newSubj:false,
+    group:m.group||'spec',show:m.show!==false,kind:m.kind||'kb',topic:topicName(m.topic||''),label:m.label||'',topicDesc:'',newSubj:false,
     noShare:!!m.noShare,stage:m.stage||'queued',ocrDone:m.ocrDone||[],digDone:m.digDone||0,
     summ:Array.isArray(m.summ)?m.summ:[],err:'',prog:'',fileMB:0,pagesParts:m.pagesParts||0,cardsParts:m.cardsParts||0,
     figMeta:figs,stored:m.driveId?'drive':'',at:+m.createdMs||Date.now(),syncAt:Date.now(),

@@ -660,3 +660,15 @@ label.dlrow input{width:18px;height:18px;flex:none}
 .cvid{margin:8px 0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .ctrap{margin:6px 0 0;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,#f59e0b 12%,transparent)}
 .vlst{display:inline-flex;align-items:center;gap:6px}
+
+/* หลังบ้าน คลังแยกวิชา */
+.bagrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:6px 0 14px}
+.bafold{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#33395a);background:var(--card,#1b2030);color:inherit;cursor:pointer}
+.bafold:hover{border-color:var(--acc,#8fa2ff)}
+.bafold .bai{font-size:20px}
+.bafold.bawarn{border-color:#c98a2b}
+.barow{display:flex;gap:10px;align-items:flex-start}
+.barow .bat{flex:1;min-width:0}
+.bachk{padding-top:3px}
+.bact{flex-wrap:wrap;align-items:center;gap:8px}
+.ghost.sm{padding:2px 8px;font-size:.85em}

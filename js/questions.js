@@ -180,7 +180,7 @@ function badAnaQ(q){
 }
 const anaQ=(st,ch)=>{st=String(st);return /\S\s*:\s*\S/.test(st)&&/\?/.test(st)&&st.length<160&&(ch.filter(x=>/\S\s*:\s*\S/.test(x)).length>=2||/:\s*\?|\?\s*:/.test(st))};
 function specRoute(c){
-  if(!c||c.type!=='q'||!c.q)return null;
+  if(!c||c.type!=='q'||!c.q||c.subjFixed)return null;   /* ผู้ตรวจจัดวิชาเองแล้ว (หลังบ้าน) ระบบไม่ย้ายอีก */
   const sig=c.topic+'|'+String(c.q.stem||'').length+'|'+SUBJ.length,m=SPEC_MEMO.get(c);if(m&&m.sig===sig)return m.to;
   let to=null;const st=String(c.q.stem||''),ch=(c.q.choices||[]).map(String),t=fixThai(st+' '+ch.join(' ')).replace(/\[รูป [^\]]*\]/g,' ');
   const gen=SUBJ.find(x=>x.name===c.topic),isGen=c.topic==='อื่นๆ'||(gen&&(gen.group||gen.cat)==='gen');
@@ -203,7 +203,7 @@ function specRoute(c){
   SPEC_MEMO.set(c,{sig,to});return to;
 }
 const cardTopic=c=>specRoute(c)||c.topic;
-const inSubj=(c,name)=>{const r=specRoute(c);if(r)return r===name;return c.topic===name||docSubsOf(c.docId).includes(name)};
+const inSubj=(c,name)=>{if(c&&c.subjFixed)return c.topic===name;const r=specRoute(c);if(r)return r===name;return c.topic===name||docSubsOf(c.docId).includes(name)};
 /* ---------- question bank: questions taken as-is from files uploaded as "ข้อสอบ/ตัวอย่างโจทย์" ---------- */
 const BUILTIN_RAW=[...(typeof BUILTIN_BANK!=='undefined'?BUILTIN_BANK:[]),...(typeof ADDSEQ_BANK!=='undefined'?ADDSEQ_BANK:[]),...(typeof AGE_BANK!=='undefined'?AGE_BANK:[]),...(typeof ANIMAL_BANK!=='undefined'?ANIMAL_BANK:[])];
 const BUILTIN_CARDS=BUILTIN_RAW.map((q,i)=>({id:'b'+i,docId:'builtin',type:'q',topic:q.topic,ansSrc:'',figs:[],q:{stem:q.stem,choices:q.choices.slice(),answer:q.answer,steps:q.steps||[]},level:q.level||0,calc:!!q.level}));   /* calc = คลังที่สร้างและตรวจเฉลยด้วยโค้ด (บวกเลข นับอายุ นับขาสัตว์) */
@@ -357,7 +357,7 @@ function thaiPart(q){
 }
 function bankFor(s,all){if(s.mixOf)return s.mixOf.flatMap(id=>{const k=subjById(id);return k?bankFor(k,all):[]});
   if(s.child==='thai'){const t=SUBJ.find(x=>x.id==='thai');return t?bankFor(t,all).filter(c=>thaiPart(c.q)===s.thaiPart):[]}
-  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s),g=(s.group||s.cat)==='gen';return b.filter(c=>(ids.has(c.docId)&&!(g&&specRoute(c)))||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
+  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s),g=(s.group||s.cat)==='gen';return b.filter(c=>(ids.has(c.docId)&&!(c.subjFixed&&c.topic!==s.name)&&!(g&&specRoute(c)))||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
 /* คลังที่แบ่งระดับไว้ (นับอายุ นับขาสัตว์ บวกเลข): หยิบเฉพาะข้อระดับเดียวกับที่ตัวสร้างโจทย์ใช้ ข้อที่ไม่มีระดับใช้ได้ทุกระดับ */
 const atLevel=(pool,level)=>{if(!level)return pool;const t=new Set(tierMix(level,99).map(x=>x.t));return pool.filter(c=>!c.level||t.has(c.level))};
 /* ---------- ภาษาอังกฤษ 4 ส่วน (แบบข้อสอบ ธ.ก.ส./ก.พ.): Conversation · Structure/Grammar · Vocabulary · Reading ----------

@@ -24,6 +24,8 @@ function syncDocSubjects(){
 seen.add(docKey(d));
     SUBJ.push({id:'doc_'+d.id,name:d.label||docBase(d),desc:'',ai:true,group:d.group||'spec',doc:d.id});
   }
+  /* วิชาจากไฟล์เพิ่งเข้า SUBJ: จัดเข้ากลุ่มวิชาอีกครั้ง (เช่น ความละเอียดแม่นยำ → กลุ่มคณิต) */
+  if(typeof buildMix==='function')buildMix();
 }
 /* ฐานข้อมูลของวิชาจากไฟล์ = ทุกส่วนของไฟล์นั้น (ชุดใหญ่ในคลังกลางแบ่งเป็น ส่วนที่ 1, 2, ...) + ไฟล์อื่นที่เชื่อมต่อกับวิชานี้ทั้งไฟล์
    (ข้อที่ตั้งวิชานี้รายข้อในไฟล์อื่น นับผ่าน inSubj อยู่แล้ว) */

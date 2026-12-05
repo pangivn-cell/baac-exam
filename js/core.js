@@ -51,10 +51,10 @@ try{SUBJ_CFG={add:[],hide:[],rename:{},alias:{},...(JSON.parse(localStorage.getI
 /* สร้าง SUBJ/SPEC ใหม่จาก SUBJ_CFG — เรียกซ้ำได้ตลอดโดยไม่ต้องรีโหลดหน้า */
 /* ---------- กลุ่มวิชาในหมวดความรู้ความสามารถทั่วไป ----------
    วิชากลุ่ม (เลือกแล้วสุ่มผสมโจทย์จากวิชาย่อย) อยู่ใน SUBJ_MIX ไม่อยู่ใน SUBJ เพื่อไม่ให้ถูกนับเป็นหัวข้อของบัตรความรู้/ข้อสอบ/สอบจริง
-   kids: id วิชาย่อยตามลำดับในเมนู · '@ชื่อ' = วิชาที่แอดมินเพิ่มซึ่งชื่อขึ้นต้นด้วยคำนั้น */
+   kids: id วิชาย่อยตามลำดับในเมนู · '@ชื่อ' = วิชาที่แอดมินเพิ่มหรือวิชาจากไฟล์ ซึ่งชื่อขึ้นต้นด้วยคำนั้น */
 const MIX_BASE=[
  {id:'mathall',name:'คณิตศาสตร์ / การคิดวิเคราะห์',desc:'สุ่มผสมโจทย์จากทุกวิชาย่อย: อนุกรม คณิตทั่วไป ตาราง เงื่อนไขสัญลักษณ์ อุปมาอุปไมย เงื่อนไขภาษา โอเปอเรชั่น อัตราส่วน ทิศทาง นับขา/อายุ/สิ่งของ พื้นที่ ความเร็ว บวกเลข และมิติสัมพันธ์ · เลือกวิชาย่อยด้านล่างเพื่อฝึกเฉพาะเรื่อง',
-  kids:['series','math','data','ineq','@อุปมา','logic','oper','ratio','dir','count3','area','speed','addseq','spatial']},
+  kids:['series','math','data','ineq','@อุปมา','logic','@ตรรก','oper','ratio','dir','count3','area','speed','addseq','spatial','@ความละเอียด']},
  {id:'count3',name:'นับขา / นับอายุ / นับสิ่งของ',desc:'สุ่มผสมโจทย์นับขาสัตว์ นับอายุ และนับสิ่งของจากรูป',parent:'mathall',kids:['animallegs','agecount','countobj']},
 ];
 const SUBJ_MIX=[];
@@ -71,7 +71,7 @@ function buildMix(){
   SUBJ_MIX.length=0;
   for(const m of MIX_BASE)SUBJ_MIX.push({...m,ai:false,group:'gen',mixOf:[]});
   for(const m of SUBJ_MIX){
-    m.mixOf=m.kids.map(k=>k[0]==='@'?(SUBJ.find(s=>s.group==='gen'&&!s.doc&&String(s.name).startsWith(k.slice(1)))||{}).id:k).filter(id=>id&&subjById(id));
+    m.mixOf=m.kids.map(k=>k[0]==='@'?(SUBJ.find(s=>s.group==='gen'&&!s.child&&String(s.name).startsWith(k.slice(1)))||{}).id:k).filter(id=>id&&subjById(id));
     for(const id of m.mixOf){const s=subjById(id);if(s)s.parent=m.id}
   }
   for(const s of SUBJ)if(SUBJ_DISP[s.id]&&!(SUBJ_CFG.rename||{})[s.id])s.disp=SUBJ_DISP[s.id];

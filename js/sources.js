@@ -191,6 +191,8 @@ async function openSource(cardId){
 async function openSourceDirect(cardId){
   const c=CARDS.find(x=>x.id===cardId),d=c&&docOf(c);if(!c||!d){toast('ไม่พบที่มาของข้อนี้','bad');return}
   const page=Math.max(1,+c.page||1);
+  /* บทเรียนจากคลิป: เปิด YouTube ตรงนาทีที่อ้างอิง */
+  if(typeof vidOfDoc==='function'&&vidOfDoc(d)){window.open(ytAt(vidOfDoc(d),vtOf(c,d)),'_blank','noopener');return}
   /* เปิดแท็บไว้ก่อนตอนที่ยังอยู่ในจังหวะคลิก (กันเบราว์เซอร์บล็อกป๊อปอัป) แล้วค่อยใส่ที่อยู่ */
   const w=window.open('about:blank','_blank');
   const fail=()=>{if(w)w.close();openSource(cardId)};
@@ -205,7 +207,9 @@ async function openSourceDirect(cardId){
   }catch(e){fail()}
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-src]');if(b){e.preventDefault();openSourceDirect(b.dataset.src)}});
-const srcBtn=q=>{const c=q&&q.card&&CARDS.find(x=>x.id===q.card);const d=c&&docOf(c);return c&&d?`<button class="ghost srcbtn" type="button" data-src="${esc(c.id)}">📂 เปิดต้นฉบับ${d.central?' ใน Google Drive':''}${c.page?` (${esc(d.unit||'หน้า')} ${esc(String(c.page))})`:''}</button>`:''};
+const srcBtn=q=>{const c=q&&q.card&&CARDS.find(x=>x.id===q.card);const d=c&&docOf(c);
+  if(c&&d&&typeof vidOfDoc==='function'&&vidOfDoc(d)){const t=vtOf(c,d);return `<button class="ghost srcbtn" type="button" data-src="${esc(c.id)}">▶ ดูคลิปที่สอนเรื่องนี้${t!=null?` (นาที ${fmtT(t)})`:''}</button>`}
+  return c&&d?`<button class="ghost srcbtn" type="button" data-src="${esc(c.id)}">📂 เปิดต้นฉบับ${d.central?' ใน Google Drive':''}${c.page?` (${esc(d.unit||'หน้า')} ${esc(String(c.page))})`:''}</button>`:''};
 
 /* ---------- ส่วนของผู้ตรวจ/แอดมิน ในหน้า ข้อมูลในคลังกลาง ---------- */
 async function saveSrcDirs(dirs){

@@ -74,7 +74,7 @@ function syncVisible(){if(!document.hidden&&SYNC.on)syncPull().catch(e=>syErr(e)
 function syncDocFromMeta(m){
   /* รหัสบันทึกบนคลาวด์ = 'l'+รหัสในเครื่อง (ไม่มี sha) · ถ้า meta ไม่มี localId ต้องตัด 'l' ออก ไม่งั้นได้รหัสใหม่ 'll…' แล้วเกิดรายการซ้ำที่ลบไม่หาย */
   const id=m.localId||(/^l/.test(m.id)&&!m.sha?m.id.slice(1):m.id),figs=Array.isArray(m.figs)?m.figs:[];
-  return{id,name:m.name||'เอกสาร',sha:m.sha||'',driveId:m.driveId||'',srcFile:m.srcFile||'',size:m.size||0,
+  return{id,name:m.name||'เอกสาร',sha:m.sha||'',driveId:m.driveId||'',srcFile:m.srcFile||'',size:m.size||0,...(m.video&&m.video.vid?{video:m.video,type:'video'}:{}),
     type:m.type||'',unit:m.unit||'หน้า',chars:m.chars||0,pages:[],bad:m.bad||[],figPages:m.figPages||[],
     group:m.group||'spec',show:m.show!==false,kind:m.kind||'kb',topic:topicName(m.topic||''),topicDesc:'',newSubj:false,
     noShare:!!m.noShare,stage:m.stage||'queued',ocrDone:m.ocrDone||[],digDone:m.digDone||0,
@@ -364,7 +364,7 @@ function syncMetaOf(doc){
   const counts=doc.cardsRemote?{cards:Math.max(+doc.cardCount||0,list.length),q:Math.max(+doc.qCount||0,list.filter(c=>c.type==='q').length)}
     :{cards:list.length,q:list.filter(c=>c.type==='q').length};
   return{
-    v:1,localId:doc.id,ownerUid:doc.ownerUid||ME.uid,name:doc.name,sha:doc.sha||'',driveId:doc.driveId||'',srcFile:doc.srcFile||'',size:+doc.size||0,
+    v:1,localId:doc.id,ownerUid:doc.ownerUid||ME.uid,name:doc.name,sha:doc.sha||'',driveId:doc.driveId||'',srcFile:doc.srcFile||'',size:+doc.size||0,...(doc.video?{video:doc.video}:{}),
     type:doc.type||'',unit:doc.unit||'หน้า',chars:+doc.chars||0,group:doc.group||'spec',show:doc.show!==false,
     kind:doc.kind||'kb',topic:doc.topic||'',label:doc.label||'',noShare:!!doc.noShare,stage:doc.stage||'',status:syncStatus(doc),
     leaseBy:doc.stage==='ready'?'':(doc.leaseBy||''),leaseAt:doc.stage==='ready'?0:(+doc.leaseAt||0),digDone:+doc.digDone||0,win:+doc.win||0,fill:!!doc.fill,ocrDone:doc.ocrDone||[],

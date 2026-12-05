@@ -132,10 +132,12 @@ function renderVideo(){
             <button class="${VWATCH.has(cur.id)?'ghost':'primary'}" id="vdone">${VWATCH.has(cur.id)?'✓ ดูจบแล้ว (กดเพื่อยกเลิก)':'ทำเครื่องหมายว่าดูจบแล้ว'}</button>
             ${n<course.clips.length-1?'<button class="ghost" id="vnext">คลิปถัดไป →</button>':''}
             <a class="ghost" href="${esc(vidOpen(cur))}" target="_blank" rel="noopener">เปิดใน${cur.src==='yt'?' YouTube':' Google Drive'} ↗</a>
+            ${typeof vlBtnHTML==='function'?vlBtnHTML(cur):''}
             ${canDelVid(cur)?`<button class="ghost" data-vedit="${esc(cur.id)}">✎ แก้ไข / ย้ายรายวิชา</button><button class="ghost" data-vdel="${esc(cur.id)}">ลบคลิปนี้</button>`:''}
           </div>
         </div>
         <div class="vside">
+        ${typeof vlCourseHTML==='function'?vlCourseHTML(course):''}
         ${course.clips.some(canDelVid)?`<div class="vmanage">${VIDEO.manage?`<button class="primary" id="vmovesel" ${VIDEO.pick.size?'':'disabled'}>ย้ายที่เลือก (${VIDEO.pick.size}) ไปรายวิชา…</button><button class="ghost" id="vmanage">เสร็จ</button>`
           :'<button class="ghost" id="vmanage">⚙ จัดการบทเรียน (เลือกหลายคลิป · เรียงลำดับ)</button>'}</div>`:''}
         <ol class="vlessons">${course.clips.map((v,i)=>{const ed=VIDEO.manage&&canDelVid(v);return `<li class="${ed?'ed':''}">${ed?`<input type="checkbox" data-vpick="${esc(v.id)}" aria-label="เลือก ${esc(v.title)}"${VIDEO.pick.has(v.id)?' checked':''}>`:''}<button type="button" class="vles${v.id===cur.id?' on':''}" data-vplay="${esc(v.id)}">

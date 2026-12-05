@@ -30,6 +30,7 @@ function syncDocSubjects(){
     seen.add(docKey(d));
     SUBJ.push({id:'doc_'+d.id,name:d.label||docBase(d),desc:'',ai:true,group:d.group||'spec',doc:d.id});
   }
+  if(typeof attachAccGen==='function')attachAccGen();   /* ความละเอียดแม่นยำ: ตัวสร้างในเครื่อง (accuracy.js) */
   /* วิชาจากไฟล์เพิ่งเข้า SUBJ: จัดเข้ากลุ่มวิชาอีกครั้ง (เช่น ความละเอียดแม่นยำ → กลุ่มคณิต) */
   if(typeof buildMix==='function')buildMix();
 }

@@ -227,12 +227,14 @@ const saveQHide=()=>{try{localStorage.setItem(QHIDE_KEY,JSON.stringify(QHIDE))}c
 const FIG_TOK=/\[รูป (F[a-z0-9]+)\]/gi;
 /* รูปที่คลังกลางไม่มีจริง (โหลดแล้วไม่พบ): จำไว้ในเครื่อง ข้อที่ใช้รูปนี้ไม่ออกข้อสอบอีก ไม่ค้าง "กำลังโหลดรูป" */
 let DEADFIG=new Set();try{DEADFIG=new Set(JSON.parse(localStorage.getItem('exam-deadfig')||'[]'))}catch(e){}
+/* รูปที่ไม่มีในคลังกลาง (สแกน kbfigs 2026-12-06: หาย 50 จาก 278) → ทุกเครื่องซ่อนข้อที่ใช้รูปเหล่านี้ทันที ไม่ต้องลองโหลดก่อน */
+for(const id of ["1","10","11","12","2","3","4","5","9","Fmvszhcsegms1y","Fmvszhcsl5uxb7","Fmvszhcss1c8y6","Fmvszhct5azfja","Fmvszhcx9bve01","Fmvszhcxb7xvt5","Fmvszhcxem43pv","Fmvszhcxg8749b","Fmvwc9mu5i2ktp","Fmvwc9mufh8b05","Fmvwcbexfeq3li","Fmvwcbexsceat9","Fmvwcbkfuogpbg","Fmvwcbkg4il4tk","Fmvwcbkg7c55uk","Fmvwcbkgefa0zs","Fmvwcbkgjwdc4v","Fmvwcbkgmfo45j","Fmvwcbrlzvabqt","Fmvwcbrmec63ev","Fmwa3xs6qa6itv","Fmwa3xs7gh7ppi","Fmwa3xs87hvtr4","Fmwa3xs8yoo3gm","Fmwa3xs9p2gtcv","Fmx0ki0z1o7zv0","Fmx0ki1rpt1cp3","Fmx0ki2kl7q9o2","Fmx0ki2upy3md5","Fmx0ki2wnhci0o","Fmx0ki3pd0zf8o","Fmx0ki4i28gemc","Fmx0ki5arqqyal","Fmx0kirx0bq77u","Fmx0kisp2bpjko","Fmx0kith8brzid","Fmx0kiu9g2ugft","Fmx0kiv1otbunp","Fmx0kivu7nwfiv","Fmx0kiwmql69h7","Fmx0kixf9tcxak"])DEADFIG.add(id);
 const markDeadFig=id=>{if(DEADFIG.has(id))return;DEADFIG.add(id);try{localStorage.setItem('exam-deadfig',JSON.stringify([...DEADFIG].slice(-2000)))}catch(e){}};
 const figOK=id=>!DEADFIG.has(id)&&(FIGS.has(id)||PFIG.has(id)||(typeof CFIG!=='undefined'&&CFIG.has(id)));
 const figMissing=c=>{const q=c.q||c;return [...String((q.stem||'')+' '+(q.choices||[]).join(' ')).matchAll(FIG_TOK)].some(m=>!figOK(m[1]))};
 /* ข้อความที่มีป้ายรูป → แสดงรูปจริงตรงตำแหน่งป้าย */
 const figText=(t,cls)=>esc(String(t||'')).replace(FIG_TOK,(m,id)=>figHTML(id,cls||'qfig infig'));
-const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q)&&!emptyQ(c.q,c.figs))};
+const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!(c.figs||[]).some(id=>DEADFIG.has(id))&&!fakeFigQ(c.q)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q)&&!emptyQ(c.q,c.figs))};
 /* ตัวเลือกเหลือแค่ตัวอักษร (ก ข ค ง) แต่ไม่มีรูปและโจทย์ไม่ได้บอกค่าของแต่ละตัวเลือก = ค่าตัวเลือกหายตอนย่อยไฟล์ ตอบไม่ได้ */
 const lostChoices=c=>{const q=c&&c.q;if(!q||!Array.isArray(q.choices)||q.choices.length<3)return false;
   if(!q.choices.every(x=>/^\s*[ก-ฮ]\s*\.?\s*$/.test(String(x))))return false;   /* ตัวเลขหลักเดียว (2 4 6 8) เป็นคำตอบจริงได้ ไม่นับ */
@@ -259,14 +261,16 @@ const chNorm=t=>String(t||'').replace(CH_LBL,'').replace(/\s+/g,'').toLowerCase(
    ใช้ตอนแสดงผล (ไม่แก้ข้อมูลต้นทาง) และกับไฟล์ที่อัปโหลดใหม่ */
 const AM_OK=['กำหนด','จำนวน','สำคัญ','ดำเนิน','สำนัก','ตำแหน่ง','ตำบล','กำไร','ทำให้','ทำงาน','ทำการ','ทำไม','ทำความ','ทำลาย','กระทำ','คำถาม','คำตอบ','คำสั่ง','คำว่า','คำพูด','คำศัพท์',
   'คำนวณ','คำขวัญ','สำหรับ','สำเร็จ','สำรวจ','ชำระ','จำเป็น','จำหน่าย','จำกัด','นำเข้า','นำเสนอ','นำไปสู่','ผู้นำ','แกนนำ','แนะนำ','อำนาจ','อำเภอ','อำนวย','ลำดับ','กำลัง',
-  'กำเนิด','กำกับ','กำแพง','น้ำหนัก','น้ำมัน','น้ำท่วม','ต่ำสุด','ต่ำกว่า','บำรุง','บำเหน็จ','บำบัด','ชำนาญ','ตำรวจ','สำเนา','ลำบาก','ทำนอง','ประจำปี','ประจำวัน','ประจำเดือน','ดำรง','ลำพัง'];
+  'กำเนิด','กำกับ','กำแพง','น้ำหนัก','น้ำมัน','น้ำท่วม','ต่ำสุด','ต่ำกว่า','บำรุง','บำเหน็จ','บำบัด','ชำนาญ','ตำรวจ','สำเนา','ลำบาก','ทำนอง','ประจำปี','ประจำวัน','ประจำเดือน','ดำรง','ลำพัง',
+  /* เพิ่ม 2026-12-06 จากการไล่คลังจริง (ไม่ใส่คำที่รูปผิดไปซ้ำคำจริง เช่น ตารา/ตาราง ซ้า/ซ้าย ย้า/ย้าย ระบา/ระบาด ผู้ค้า) */
+  'สำนึก','สำรอง','ประจำ','คำขอ','ทำหน้าที่','จำนอง','คำนึง','นำเงิน','ดำริ','นำมาใช้','คำกล่าว','น้ำตา','กำพร้า','จำนำ','ลำธาร','กำจัด','นำส่ง','ลำต้น','ธำรง','กำนัน','จำแนก','ตำหนิ','ทำบุญ','คำอธิบาย','กำมะถัน','จำต้อง','ค้ำประกัน','สำนวน','จำลอง','จำเลย','จำคุก','ตำนาน','ลำเลียง','คำแนะนำ','คำร้อง','คำพิพากษา','สำราญ','ชำรุด','ทำเนียบ'];
 const AM_MAP=Object.fromEntries(AM_OK.map(w=>[w.replace(/ำ/g,'า'),w])),AM_RE=new RegExp(Object.keys(AM_MAP).sort((x,y)=>y.length-x.length).join('|'),'g');
 const fixThai=t=>{if(t==null)return t;let s=String(t);
   s=s.replace(//g,' ').replace(/[-�​-‏﻿]/g,'').replace(/(?<=[ก-๙])□|□(?=[ก-๙])/g,'').replace(/\r/g,'')
     .replace(/ํ([่-๋]?)า/g,'$1ำ').replace(/([่-๋])ํา/g,'$1ำ');
   return s.replace(AM_RE,w=>AM_MAP[w]||w).replace(/[ \t]{2,}/g,' ')};
 const garbled=t=>/[-�]|ํา/.test(String(t||''))||(AM_RE.lastIndex=0,AM_RE.test(String(t||'')));
-function fixQText(q){if(!q)return q;q.stem=fixThai(q.stem);if(Array.isArray(q.choices))q.choices=q.choices.map(x=>typeof x==='string'?fixThai(x):x);
+function fixQText(q){if(!q)return q;q.stem=fixThai(q.stem);if(ANA_FAKEFIG.test(q.stem||''))q.stem=q.stem.replace(/\s*\[รูป \d{1,3}\]\s*/g,' :: ');if(Array.isArray(q.choices))q.choices=q.choices.map(x=>typeof x==='string'?fixThai(x):x);
   if(Array.isArray(q.steps))q.steps=q.steps.map(x=>Array.isArray(x)?[fixThai(x[0]),x[1]]:typeof x==='string'?fixThai(x):x);if(q.explain)q.explain=fixThai(q.explain);
   /* ข้อความที่กำหนดให้ ขึ้นบรรทัดใหม่ให้อ่านง่าย (เดิมติดกับคำถามเพราะมีสี่เหลี่ยมคั่นอยู่) */
   if(typeof q.stem==='string')q.stem=q.stem.replace(SPOT_GIVEN,'$1\n➜ ').replace(GRP_REF,'').replace(/^[ \t]*\n/,'');return q}
@@ -275,7 +279,10 @@ const GRP_REF=/[ \t,]*(?:จง|ใช้)?ตอบ(?:ค\s?[าำ]?ถาม)
 /* อ้างถึงรูป ("จากรูป", "แผนที่ต่อไปนี้") แต่ไม่มีรูปแนบ = ตอบไม่ได้ */
 const PIC_REF=/จาก(?:รูป|ภาพ|แผนภาพ|แผนที่|กราฟ|แผนภูมิ|แผนผัง)(?!แบบ|ประโยค)|(?:รูป|ภาพ|แผนที่|กราฟ|แผนภูมิ|แผนผัง)(?:ต่อไปนี้|ข้างล่าง|ด้านล่าง|ข้างต้น|ที่กำหนด)/;
 
-const SPOT_GIVEN=/(ข้อใด(?:เหมือน|แตกต่าง|ต่าง)(?:กับ|จาก)(?:สิ่ง|ข้อความ)ที่กำหนด(?:ให้)?)[ \t]*(?:->|➜|→|:)?[ \t]*(?=\S)/;
+/* ป้ายรูปปลอม "[รูป 10]" (เลขล้วน ไม่ใช่รหัสรูปจริง) เกิดตอนย่อยไฟล์: ในอุปมาอุปไมยคือเครื่องหมาย "::" · ที่อื่นคือรูปที่ไม่ได้เก็บมา ตอบไม่ได้ */
+const ANA_FAKEFIG=/:[^\n\[]*\[รูป \d{1,3}\][^\n]*:/;
+const fakeFigQ=q=>{const st=String(q&&q.stem||''),ch=(q&&q.choices||[]).join(' ');return /\[รูป \d{1,3}\]/.test(ch)||(/\[รูป \d{1,3}\]/.test(st)&&!ANA_FAKEFIG.test(st))};
+const SPOT_GIVEN=/(ข้อใด(?:เหมือน|แตกต่าง|ต่าง)(?:กับ|จาก)(?:สิ่ง|ข้อความ)ที่กำหนด(?:[ 	]*ให้)?)(?![ \t]*ให้)[ \t]*(?:->|➜|→|:)?[ \t]*(?=\S)/;
 /* โจทย์ "ข้อใดเหมือน/แตกต่างกับสิ่งที่กำหนดให้" และ "ข้อใดแตกต่างจากข้ออื่น": ตรวจหลังซ่อมตัวหนังสือแล้วว่าตอบได้จริง
    เหมือน → ตัวเลือกที่ตรงกับข้อความที่กำหนดต้องมีข้อเดียวและเป็นเฉลย · แตกต่าง → ต้องมีข้อเดียวที่ต่างและเป็นเฉลย
    ตรวจไม่ผ่าน (ตัวหนังสือเพี้ยนจนความต่างหาย หรือมีหลายข้อที่ต่าง) = ผู้สอบตอบไม่ได้ ไม่เอามาออกข้อสอบ */

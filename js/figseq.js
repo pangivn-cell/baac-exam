@@ -95,4 +95,61 @@ function genCountFig(level){
     els.push({v:D,alts:[D(3),D(4)+1,D(4)-1,D(4)+2].filter(v=>v>=1&&v<=7),rule:alt?`จำนวนจุดสลับไปมา ${m0}, ${a2}, ${m0}, ${a2} → รูปที่ 5 มี ${D(4)} จุด`:`จำนวนจุด${e>0?'เพิ่ม':'ลด'}ทีละ 1: ${[0,1,2,3,4].map(D).join(', ')}`,say:v=>`จุด ${v} จุด`})}
   return figSeqQ(level,els,s=>countSVG([s[0],s[1]??null]));
 }
-Object.assign(SPA_GEN,{wheel:genWheel,frot:genFrameRot,move:genMove,cfig:genCountFig});
+/* 5) ภาพซ่อน: หาข้อที่มีรูปที่กำหนดซ่อนอยู่ (รูปร่าง ขนาด ทิศทางเดียวกัน)
+   รูปทุกรูปเป็นเส้นบนตารางจุด (แนวนอน ตั้ง ทแยงสองทาง) จึงตรวจด้วยโค้ดได้ว่ารูปที่กำหนดอยู่ในข้อใดบ้าง:
+   ข้อถูกต้องมีครบทุกเส้นที่ตำแหน่งหนึ่ง ข้อลวงต้องไม่มีที่ตำแหน่งใดเลย (ข้อลวงซ่อนรูปที่หมุน/พลิก/ต่างไป 1 เส้นไว้แทน) */
+const HD_DIR=[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]];
+const hdKey=(a,b)=>{const [p,q]=a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1])?[a,b]:[b,a];return p.join(',')+'>'+q.join(',')};
+const hdPts=k=>k.split('>').map(t=>t.split(',').map(Number));
+function hdNorm(S){const P=S.flatMap(hdPts),mx=Math.min(...P.map(p=>p[0])),my=Math.min(...P.map(p=>p[1]));return [...new Set(S.map(k=>{const [a,b]=hdPts(k);return hdKey([a[0]-mx,a[1]-my],[b[0]-mx,b[1]-my])}))].sort()}
+const hdMap=(S,f)=>hdNorm(S.map(k=>{const [a,b]=hdPts(k);return hdKey(f(a),f(b))}));
+const hdSize=S=>{const P=S.flatMap(hdPts);return [Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))]};
+const hdShift=(S,dx,dy)=>S.map(k=>{const [a,b]=hdPts(k);return hdKey([a[0]+dx,a[1]+dy],[b[0]+dx,b[1]+dy])});
+/* รูปที่กำหนดอยู่ในภาพนี้ที่ตำแหน่งใดหรือไม่ */
+function hdHas(set,T,N){const [w,h]=hdSize(T);for(let dx=0;dx+w<=N;dx++)for(let dy=0;dy+h<=N;dy++)if(hdShift(T,dx,dy).every(k=>set.has(k)))return [dx,dy];return null}
+/* เดินสุ่มบนตารางจุด ให้ได้รูปที่เส้นต่อกันเป็นชิ้นเดียว */
+function hdShape(k,lim){
+  for(let g=0;g<60;g++){const pts=[[0,0]],S=new Set();let cur=[0,0];
+    for(let t=0;t<200&&S.size<k;t++){const [dx,dy]=rnd(HD_DIR),nx=[cur[0]+dx,cur[1]+dy];
+      const P=[...pts,nx];if(Math.max(...P.map(p=>p[0]))-Math.min(...P.map(p=>p[0]))>lim||Math.max(...P.map(p=>p[1]))-Math.min(...P.map(p=>p[1]))>lim){cur=rnd(pts);continue}
+      const key=hdKey(cur,nx);if(!S.has(key)){S.add(key);pts.push(nx)}cur=Math.random()<.75?nx:rnd(pts)}
+    if(S.size<k)continue;const T=hdNorm([...S]),[w,h]=hdSize(T);
+    /* ต้องไม่สมมาตร: หมุนหรือพลิกแล้วต้องได้รูปที่ต่างออกไป จึงใช้เป็นตัวลวงได้ */
+    const v=[p=>[-p[1],p[0]],p=>[-p[0],-p[1]],p=>[-p[0],p[1]]].map(f=>hdMap(T,f).join('|'));
+    if(w>=1&&h>=1&&v.every(x=>x!==T.join('|')))return T}
+  return null;
+}
+function hdAlter(T){const S=T.slice(),i=ri(0,S.length-1),[a]=hdPts(S[i]);S.splice(i,1);
+  const pts=[...new Map(S.flatMap(hdPts).concat([a]).map(p=>[p.join(','),p])).values()];
+  for(let g=0;g<30;g++){const p=rnd(pts),[dx,dy]=rnd(HD_DIR),q=[p[0]+dx,p[1]+dy],k=hdKey(p,q);if(!S.includes(k)&&k!==T[i]){const R=hdNorm([...S,k]);if(R.join('|')!==T.join('|'))return R}}return null}
+function hdPanel(S,N,u,hi,lab){
+  const line=(k,cls)=>{const [a,b]=hdPts(k);return `<path class="${cls}" d="M${4+a[0]*u} ${4+a[1]*u}L${4+b[0]*u} ${4+b[1]*u}"/>`};
+  let b='';if(N)for(let x=0;x<=N;x++)for(let y=0;y<=N;y++)b+=`<circle class="gr" cx="${4+x*u}" cy="${4+y*u}" r=".6"/>`;
+  b+=[...S].map(k=>line(k,'s ln hdl')).join('');if(hi)b+=hi.map(k=>line(k,'s ln acc hdh')).join('');
+  const [w,h]=N?[N,N]:hdSize([...S]);return svgBox(w*u+8,h*u+8,b,lab);
+}
+function genHidden(level){
+  const N=level<=2?4:5,k=[0,3,4,5,6,7][level],extra=[0,6,8,11,14,17][level],u=20;
+  const T=hdShape(k,level<=2?2:3);if(!T)return null;
+  const embed=(F,avoid)=>{const [w,h]=hdSize(F);if(w>N||h>N)return null;
+    for(let g=0;g<40;g++){const dx=ri(0,N-w),dy=ri(0,N-h),set=new Set(hdShift(F,dx,dy)),base=[...set];
+      /* เส้นเพิ่มส่วนใหญ่ต่อจากเส้นที่มีอยู่ ให้รูปที่ซ่อนกลืนไปกับภาพ ไม่ลอยแยกให้เห็นง่าย */
+      let t=0;while(set.size<base.length+extra&&t++<600){const P=[...set].flatMap(hdPts),[x,y]=Math.random()<.8?rnd(P):[ri(0,N),ri(0,N)],[ex,ey]=rnd(HD_DIR),q=[x+ex,y+ey];if(q[0]>=0&&q[0]<=N&&q[1]>=0&&q[1]<=N)set.add(hdKey([x,y],q))}
+      if(avoid&&hdHas(set,T,N))continue;return {set,pos:[dx,dy]}}
+    return null};
+  const ans=embed(T,false);if(!ans)return null;
+  const vars=shuffle([[p=>[-p[1],p[0]],'รูปที่หมุนไป 90°'],[p=>[-p[0],-p[1]],'รูปที่หมุนไป 180° (กลับหัว)'],[p=>[p[1],-p[0]],'รูปที่หมุนไป 90° อีกทาง'],[p=>[-p[0],p[1]],'รูปที่พลิกซ้าย-ขวา'],[p=>[p[0],-p[1]],'รูปที่พลิกบน-ล่าง']]).map(([f,n])=>[hdMap(T,f),n]);
+  const al=hdAlter(T);if(al)vars.splice(ri(0,2),0,[al,'รูปที่คล้ายกันแต่เส้นต่างไป 1 เส้น']);
+  const dist=[],seen=new Set([T.join('|')]);
+  for(const [F,n] of vars){if(dist.length>=3)break;const id=F.join('|');if(seen.has(id))continue;const e=embed(F,true);if(e){seen.add(id);dist.push({...e,n})}}
+  if(dist.length<3)return null;
+  const hi=hdShift(T,...ans.pos);
+  const opt=(e,ok)=>({svg:hdPanel(e.set,N,u,null,'ภาพตัวเลือก'),txt:ok?'ภาพที่มีรูปที่กำหนดซ่อนอยู่':`ภาพที่ซ่อน${e.n}`});
+  return mkPicMC('ภาพใดมีรูปที่กำหนดให้ซ่อนอยู่ โดยมีรูปร่าง ขนาด และทิศทางเดียวกันทุกประการ',
+    hdPanel(new Set(T),0,u,null,'รูปที่กำหนด'),[opt(ans,true),...dist.map(e=>opt(e,false))],
+    o=>[['ดูลักษณะเด่นของรูปที่กำหนดก่อน เช่น เส้นทแยงอยู่ตรงไหน มุมหันไปทางใด แล้วหาส่วนนั้นในแต่ละภาพ','วิธีหา'],
+      [`ข้อ ${TH[o.findIndex(x=>x.ok)]} มีรูปที่กำหนดครบทุกเส้น ทิศทางเดิม (เส้นสีในรูปเฉลย)`,'คำตอบ'],
+      ...o.filter(x=>!x.ok).map(x=>[`ข้อ ${TH[o.indexOf(x)]} ไม่มีรูปที่กำหนด มีแต่${x.txt.replace('ภาพที่ซ่อน','')}`,'ข้อลวง'])],
+    `รูปที่กำหนดมี ${T.length} เส้น ซ่อนในภาพตาราง ${N}×${N}`,{exSvg:hdPanel(ans.set,N,u,hi,'เฉลย: รูปที่ซ่อนอยู่')});
+}
+Object.assign(SPA_GEN,{wheel:genWheel,frot:genFrameRot,move:genMove,cfig:genCountFig,hidden:genHidden});

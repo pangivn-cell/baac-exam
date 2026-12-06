@@ -594,7 +594,9 @@ function renderSide(){
   const genHTML=top.map(r=>{const ks=subjKids(r),op=SIDE_OPEN.sub===r.id;
     return btn(r,false,false,ks.length?`<span class="sxcar" role="button" tabindex="0" data-sx="${esc(r.id)}" aria-expanded="${op}" aria-label="${op?'ย่อ':'แสดง'}วิชาย่อยของ ${esc(subjDisp(r))}">${op?'▾':'▸'}</span>`:'')+(op?ks.map(k=>btn(k,false,true)).join(''):'')}).join('');
   const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'),fin=SUBJ.filter(s=>s.group==='fin');
-  const grp=(g,label,list,extra,html)=>`<div class="sgrp"><button class="ghead" data-g="${g}" aria-expanded="${!!SIDE_OPEN[g]}"><span class="gl">${label}</span><span class="gc">${list.length}</span><span class="caret" aria-hidden="true">▾</span></button>
+  /* หมวดของวิชาที่กำลังทำ: มีกรอบรอบทั้งหมวด ให้รู้ว่ากำลังทำหมวดไหน */
+  const curG=(subj()||{}).group;
+  const grp=(g,label,list,extra,html)=>`<div class="sgrp${curG===g?' gcur':''}"><button class="ghead" data-g="${g}" aria-expanded="${!!SIDE_OPEN[g]}"><span class="gl">${label}</span><span class="gc">${list.length}</span><span class="caret" aria-hidden="true">▾</span></button>
     <div class="gbody" ${SIDE_OPEN[g]?'':'hidden'}>${extra||''}<div class="slist">${html||list.map(x=>btn(x,g==='spec')).join('')}</div>${g==='spec'?'<p class="src ddnone" hidden>ไม่พบหัวข้อที่ค้นหา</p>':''}</div></div>`;
   document.getElementById('subjects').innerHTML=grp('gen','ความรู้ความสามารถทั่วไป',gen,'',genHTML)+grp('spec',SPEC_LABEL,spec,`<input class="tx" type="search" id="ddq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" autocomplete="off" aria-label="ค้นหาหัวข้อ${SPEC_LABEL}">`)+grp('fin',GRP_LABEL.fin,fin);
   document.querySelectorAll('#subjects .ghead').forEach(h=>h.onclick=()=>{const g=h.dataset.g,was=!!SIDE_OPEN[g];/* เปิดได้ทีละหมวด: เปิดหมวดนี้แล้วย่อหมวดอื่น */document.querySelectorAll('#subjects .ghead').forEach(x=>SIDE_OPEN[x.dataset.g]=false);SIDE_OPEN[g]=!was;P.sideOpen=SIDE_OPEN;save();renderSide();if(g==='spec'&&SIDE_OPEN.spec){const q=document.getElementById('ddq');if(q)q.focus()}});

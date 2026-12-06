@@ -346,6 +346,9 @@ nav.subjects{gap:14px}
 .ghead .gl{flex:1;min-width:0}.ghead .gc{font:600 12px var(--f-body);padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 .ghead .caret{transition:transform .2s;color:var(--ink-2)}.ghead[aria-expanded="true"] .caret{transform:rotate(180deg)}
 .ghead:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sgrp.gcur{border:1.5px solid var(--accent);border-radius:12px;padding:2px 4px 6px;margin:4px 0;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.sgrp.gcur>.ghead .gl{color:var(--accent);font-weight:600}
+#pside.off .sgrp.gcur{border-color:transparent;background:transparent}#pside.off .sgrp.gcur>.ghead .gl{color:inherit;font-weight:500}
 .gbody{display:flex;flex-direction:column;gap:6px;padding:6px 0 2px 6px}
 .pctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pctl select{width:auto}.pctl .seg{grid-template-columns:auto auto}.pctl .seg button{padding:7px 10px}
 .wel{display:flex;flex-direction:column;gap:14px}

@@ -157,12 +157,22 @@ const save=()=>{try{localStorage.setItem('exam-drill-v1',JSON.stringify(P))}catc
 /* ข้อมูลส่วนตัวในเครื่องแยกตามบัญชี: คะแนน/ระดับ (exam-drill-v1) ประวัติสอบ บันทึกข้อที่ตอบ ข้อสอบจริงที่ทำค้าง ชุดฝึกที่ทำค้าง
    คีย์หลักเป็นของบัญชีเจ้าของปัจจุบัน (exam-owner = uid, '' = ไม่ได้เข้าสู่ระบบ) · บัญชีอื่นเก็บไว้ที่ คีย์@uid
    เปลี่ยนบัญชี → เก็บของเดิม ดึงของบัญชีใหม่ แล้วโหลดหน้าใหม่ 1 ครั้ง · ของที่ทำตอนไม่ได้เข้าสู่ระบบ ยกให้บัญชีแรกที่เข้าสู่ระบบ */
-const ACCT_KEYS=['exam-drill-v1','exam-history-v1','exam-qlog','exam-mock-v1','exam-run'],OWNER_KEY='exam-owner';
+/* ตั้งค่า AI และ key ก็ผูกกับบัญชี: ไม่ได้เข้าสู่ระบบจะไม่เห็น key ของบัญชีใด · key ที่ใส่ตอนไม่ได้เข้าสู่ระบบ ยกเข้าบัญชีแรกที่เข้าสู่ระบบ */
+const AI_KEYS=['exam-drill-ai','exam-drill-ai-at','exam-drill-ai-kt'];
+const ACCT_KEYS=['exam-drill-v1','exam-history-v1','exam-qlog','exam-mock-v1','exam-run',...AI_KEYS],OWNER_KEY='exam-owner';
+/* รวม key ของตั้งค่า AI สองชุด (ชุดของบัญชีเป็นหลัก) · คืนรายการ key ที่ได้เพิ่ม */
+function aiUnion(a,g){const add=[];if(!g)return{a,add};if(!a)a={};
+  for(const [pv,c] of Object.entries(g)){if(!c||typeof c!=='object'||!('key' in c||'keys' in c))continue;
+    const ks=k=>k?[...new Set((Array.isArray(k.keys)?k.keys:[k.key]).map(x=>String(x||'').trim()).filter(Boolean))]:[];
+    const all=[...new Set([...ks(a[pv]),...ks(c)])];add.push(...ks(c));a[pv]={...c,...(a[pv]||{}),keys:all,key:(a[pv]&&a[pv].key)||all[0]||''}}
+  if(!a.provider&&g.provider)a.provider=g.provider;return{a,add}}
 function acctSwitch(uid){
   try{const ls=localStorage,cur=ls.getItem(OWNER_KEY),J=k=>{try{return JSON.parse(ls.getItem(k)||'null')}catch(e){return null}};
-    if(cur===null){if(uid)ls.setItem(OWNER_KEY,uid);return false}   /* ก่อนมีการแยก: ข้อมูลเดิมเป็นของบัญชีแรกที่เข้าสู่ระบบ */
+    /* ก่อนมีการแยก: ข้อมูลเดิมเป็นของบัญชีแรกที่เข้าสู่ระบบ · ถ้ายังไม่ได้เข้าสู่ระบบ ย้ายตั้งค่า AI ไปพักไว้ (ไม่แสดงให้ผู้ไม่ได้เข้าสู่ระบบ) รอยกให้บัญชีแรก */
+    if(cur===null){if(uid){ls.setItem(OWNER_KEY,uid);return false}
+      ls.setItem(OWNER_KEY,'');let moved=false;for(const k of AI_KEYS){const v=ls.getItem(k);if(v!=null){ls.setItem(k+'@?',v);ls.removeItem(k);moved=true}}return moved}
     if(cur===uid)return false;
-    const prev=J('exam-drill-v1')||{},guest=cur===''&&uid?{P:prev,h:J('exam-history-v1')||[],q:J('exam-qlog')||{}}:null;
+    const prev=J('exam-drill-v1')||{},guest=cur===''&&uid?{P:prev,h:J('exam-history-v1')||[],q:J('exam-qlog')||{},ai:[J('exam-drill-ai'),J('exam-drill-ai@?')].filter(Boolean)}:null;
     for(const k of ACCT_KEYS){const v=ls.getItem(k);if(!guest){if(v==null)ls.removeItem(k+'@'+cur);else ls.setItem(k+'@'+cur,v)}
       const t=ls.getItem(k+'@'+uid);if(t==null)ls.removeItem(k);else ls.setItem(k,t);ls.removeItem(k+'@'+uid)}
     const pref={subject:prev.subject,count:prev.count,mode:prev.mode};
@@ -170,7 +180,12 @@ function acctSwitch(uid){
     if(guest){const g=guest.P,u=g.unsyncedPass||0;
       if(u>0){np.pass=(np.pass||0)+u;np.unsyncedPass=(np.unsyncedPass||0)+u;np.unsyncedRounds=(np.unsyncedRounds||0)+(g.unsyncedRounds||0)}
       const h=(J('exam-history-v1')||[]).concat(Array.isArray(guest.h)?guest.h:[]);ls.setItem('exam-history-v1',JSON.stringify(h.slice(-300)));
-      const q=J('exam-qlog')||{};for(const [k,e] of Object.entries(guest.q))if(e&&(!q[k]||q[k].t<e.t))q[k]=e;ls.setItem('exam-qlog',JSON.stringify(q))}
+      const q=J('exam-qlog')||{};for(const [k,e] of Object.entries(guest.q))if(e&&(!q[k]||q[k].t<e.t))q[k]=e;ls.setItem('exam-qlog',JSON.stringify(q));
+      /* key ที่ใส่ตอนไม่ได้เข้าสู่ระบบ → รวมเข้าบัญชีนี้ (บันทึกเวลาเพิ่ม key เพื่อให้ซิงก์ขึ้นบัญชี) */
+      let ai=J('exam-drill-ai'),add=[];for(const g of guest.ai){const r=aiUnion(ai,g);ai=r.a;add.push(...r.add)}
+      if(ai&&guest.ai.length){const now=Date.now(),kt=J('exam-drill-ai-kt')||{add:{},del:{}};kt.add=kt.add||{};for(const k of add)kt.add[k]=now;
+        ls.setItem('exam-drill-ai',JSON.stringify(ai));ls.setItem('exam-drill-ai-kt',JSON.stringify(kt));ls.setItem('exam-drill-ai-at',String(now))}
+      for(const k of AI_KEYS)ls.removeItem(k+'@?')}
     ls.setItem('exam-drill-v1',JSON.stringify(np));ls.setItem(OWNER_KEY,uid);return true;
   }catch(e){return false}
 }

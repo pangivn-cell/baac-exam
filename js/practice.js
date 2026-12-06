@@ -781,6 +781,8 @@ function renderAISetView(){
 const MKEY='exam-mock-v1',MSKEY='exam-mock-set';
 const CATS=GRP_LABEL;
 const MOCK_N=[20,40,60,80,100],MOCK_MIN=[15,30,45,60,90,120];
+/* เวลาสอบแบบอ่านง่าย: 90 → 1 ชั่วโมง 30 นาที · 60 → 1 ชั่วโมง · 45 → 45 นาที */
+const fmtMins=m=>{m=Math.round(+m||0);const h=Math.floor(m/60),r=m%60;return h?`${h} ชั่วโมง${r?` ${r} นาที`:''}`:`${r} นาที`};
 /* สัดส่วนข้อสอบจริงอยู่ที่ MOCK_GEN (ใต้ mockMins) */
 let SPEC_TOPICS=[],FIN_TOPICS=[];
 function refreshSpecTopics(){SPEC_TOPICS=SPEC.filter(x=>(x[4]||'spec')==='spec').map(x=>x[1]);FIN_TOPICS=SPEC.filter(x=>x[4]==='fin').map(x=>x[1])}
@@ -1007,7 +1009,7 @@ function renderMock(){
   const el=document.getElementById('sheet'),app=document.querySelector('.app'),tb=document.getElementById('tbar');
   const running=M&&M.status==='run';
   app.classList.toggle('exam',!!running);tb.hidden=!running;
-  if(running){head(`สอบจริง · ${M.catName}`,`${M.items.length} ข้อ · ${M.mins} นาที`);renderBar();renderRun(el);return}
+  if(running){head(`สอบจริง · ${M.catName}`,`${M.items.length} ข้อ · ${fmtMins(M.mins)}`);renderBar();renderRun(el);return}
   if(M&&M.status==='done'){head(`ผลสอบ · ${M.catName}`,'');renderMockDone(el);return}
   head('สอบจริง (Mock Exam)','จับเวลาเหมือนห้องสอบ หมดเวลาส่งอัตโนมัติ และตรวจจับการออกนอกหน้าสอบ');
   if(G&&G.status==='gen'){
@@ -1022,7 +1024,7 @@ function renderMock(){
   }
   if(G&&G.status==='ready'){
     const n=G.items.length,act=MS.action==='submit'?'ระบบจะส่งข้อสอบอัตโนมัติ':'ระบบจะแจ้งเตือนและบันทึกไว้ในผลสอบ';
-    el.innerHTML=`<div class="state"><p class="mt">ข้อสอบพร้อมแล้ว ${n} ข้อ · ${mockMins()} นาที</p>${mockRepHTML(G,n)}
+    el.innerHTML=`<div class="state"><p class="mt">ข้อสอบพร้อมแล้ว ${n} ข้อ · ${fmtMins(mockMins())}</p>${mockRepHTML(G,n)}
       <ul class="rules"><li>เวลานับถอยหลังทันทีที่กดเริ่มสอบ และไม่หยุดแม้ปิดหน้าไป</li><li>ระบบเตือนเมื่อเหลือ 10, 5 และ 1 นาที</li><li>หมดเวลา ระบบส่งข้อสอบให้อัตโนมัติ และแก้คำตอบไม่ได้อีก</li><li>ห้ามเปลี่ยนแท็บ ย่อหน้าต่าง สลับไปโปรแกรมอื่น หรือรีโหลดหน้า ถ้าครบ ${MS.limit} ครั้ง ${act}</li><li>ระหว่างสอบเลื่อนไปข้อไหนก็ได้ และเปลี่ยนคำตอบได้จนกว่าจะส่ง</li></ul>
       <div class="btnrow"><button class="primary" id="mbegin">เริ่มสอบ</button><button class="ghost" id="mback">ยกเลิก</button></div></div>`;
     document.getElementById('mbegin').onclick=beginMock;document.getElementById('mback').onclick=()=>{G=null;renderMock()};return;
@@ -1058,7 +1060,7 @@ function renderSetup(el){
     ${note}
     <div class="grid2">
       <div class="field"><label for="mn">จำนวนข้อ</label><select id="mn">${MOCK_N.map(v=>opt(v,v+' ข้อ',MS.n)).join('')}</select></div>
-      <div class="field"><label for="mmin">เวลาสอบ</label><select id="mmin">${MOCK_MIN.map(v=>opt(v,v+' นาที',MS.min)).join('')}${opt('custom','กำหนดเอง',MS.min)}</select></div>
+      <div class="field"><label for="mmin">เวลาสอบ</label><select id="mmin">${MOCK_MIN.map(v=>opt(v,fmtMins(v),MS.min)).join('')}${opt('custom','กำหนดเอง',MS.min)}</select></div>
       <div class="field" id="mcustw" ${MS.min==='custom'?'':'hidden'}><label for="mcust">กำหนดเวลาเอง (นาที)</label><input class="tx" id="mcust" type="number" min="1" max="300" inputmode="numeric" value="${esc(MS.custom)}"></div>
     </div>
     <fieldset class="cheat"><legend>ระบบกันโกง (ผู้คุมสอบกำหนด)</legend>
@@ -1109,7 +1111,7 @@ function renderMockDone(el){
   el.innerHTML=fx(`<div class="result">
     <p class="lbl">${esc(M.catName)} · ${fmtDate(M.startAt)}</p>
     <div class="scorebox"><div><p class="big">${M.score}/${n}</p><p class="src">คะแนนรวม</p></div><div><p class="big">${pctS(M.pct)}</p><p class="src">ร้อยละ</p></div><div><p class="big g-${g}">${g}</p><p class="src">เกรด</p></div></div>
-    <p class="src" style="margin:0">ใช้เวลา ${fmtDur(M.used)} จาก ${M.mins} นาที${M.viol.length?` · ออกนอกหน้าสอบ ${M.viol.length} ครั้ง`:''}</p>
+    <p class="src" style="margin:0">ใช้เวลา ${fmtDur(M.used)} จาก ${fmtMins(M.mins)}${M.viol.length?` · ออกนอกหน้าสอบ ${M.viol.length} ครั้ง`:''}</p>
     ${why?`<p class="autonote">${esc(why)}</p>`:''}
     <div class="anal"><p class="lbl">วิเคราะห์ราย${isJobG(M.cat)?'หัวข้อ':'วิชา'}</p>${M.groups.map(barRow).join('')}</div>
     ${swHTML(sw)}

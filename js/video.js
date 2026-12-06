@@ -30,7 +30,7 @@ async function loadVideos(force){
 
 /* หัวข้อให้เลือกตอนเพิ่มคลิป: วิชาในระบบ + หัวข้อที่คลิปเดิมใช้อยู่ */
 function vidSubjects(){
-  const s=new Set((typeof SUBJ!=='undefined'?SUBJ:[]).filter(x=>!x.doc&&x.id!=='specall').map(x=>x.name));
+  const s=new Set((typeof SUBJ!=='undefined'?SUBJ:[]).filter(x=>!x.doc&&!isAllSub(x.id)).map(x=>x.name));
   for(const v of VIDEO.list||[])if(v.subject)s.add((typeof SUBJ_NAME_MAP!=='undefined'&&SUBJ_NAME_MAP[v.subject])||v.subject);
   return [...s];
 }
@@ -66,7 +66,7 @@ function vidCourses(){
     const s=(typeof SUBJ!=='undefined'?SUBJ:[]).find(x=>x.name===name);
     const done=clips.filter(v=>VWATCH.has(v.id)).length;
     const cover=[...clips].reverse().find(v=>v.src==='yt')||clips[clips.length-1];
-    return{name,clips,cat:s?(s.group==='gen'?'ความรู้ความสามารถทั่วไป':s.group==='spec'?'ความรู้เฉพาะตำแหน่ง':'วิชาในระบบ'):(name===NO_SUBJ?'คลิปทั่วไป':'หัวข้อที่ผู้ใช้ตั้ง'),
+    return{name,clips,cat:s?(s.group==='gen'?'ความรู้ความสามารถทั่วไป':isJobG(s.group)?GRP_LABEL[s.group]:'วิชาในระบบ'):(name===NO_SUBJ?'คลิปทั่วไป':'หัวข้อที่ผู้ใช้ตั้ง'),
       done,pct:Math.round(done*100/clips.length),last:Math.max(...clips.map(v=>+v.at||0)),cover};
   });
 }

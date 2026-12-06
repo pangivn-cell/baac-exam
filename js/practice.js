@@ -593,10 +593,10 @@ function renderSide(){
   if(SIDE_OPEN.sub===undefined){const rt=subjRoot(subj());SIDE_OPEN.sub=rt&&subjKids(rt).length?rt.id:null}
   const genHTML=top.map(r=>{const ks=subjKids(r),op=SIDE_OPEN.sub===r.id;
     return btn(r,false,false,ks.length?`<span class="sxcar" role="button" tabindex="0" data-sx="${esc(r.id)}" aria-expanded="${op}" aria-label="${op?'ย่อ':'แสดง'}วิชาย่อยของ ${esc(subjDisp(r))}">${op?'▾':'▸'}</span>`:'')+(op?ks.map(k=>btn(k,false,true)).join(''):'')}).join('');
-  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec');
+  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'),fin=SUBJ.filter(s=>s.group==='fin');
   const grp=(g,label,list,extra,html)=>`<div class="sgrp"><button class="ghead" data-g="${g}" aria-expanded="${!!SIDE_OPEN[g]}"><span class="gl">${label}</span><span class="gc">${list.length}</span><span class="caret" aria-hidden="true">▾</span></button>
     <div class="gbody" ${SIDE_OPEN[g]?'':'hidden'}>${extra||''}<div class="slist">${html||list.map(x=>btn(x,g==='spec')).join('')}</div>${g==='spec'?'<p class="src ddnone" hidden>ไม่พบหัวข้อที่ค้นหา</p>':''}</div></div>`;
-  document.getElementById('subjects').innerHTML=grp('gen','ความรู้ความสามารถทั่วไป',gen,'',genHTML)+grp('spec',SPEC_LABEL,spec,`<input class="tx" type="search" id="ddq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" autocomplete="off" aria-label="ค้นหาหัวข้อ${SPEC_LABEL}">`);
+  document.getElementById('subjects').innerHTML=grp('gen','ความรู้ความสามารถทั่วไป',gen,'',genHTML)+grp('spec',SPEC_LABEL,spec,`<input class="tx" type="search" id="ddq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" autocomplete="off" aria-label="ค้นหาหัวข้อ${SPEC_LABEL}">`)+grp('fin',GRP_LABEL.fin,fin);
   document.querySelectorAll('#subjects .ghead').forEach(h=>h.onclick=()=>{const g=h.dataset.g,was=!!SIDE_OPEN[g];/* เปิดได้ทีละหมวด: เปิดหมวดนี้แล้วย่อหมวดอื่น */document.querySelectorAll('#subjects .ghead').forEach(x=>SIDE_OPEN[x.dataset.g]=false);SIDE_OPEN[g]=!was;P.sideOpen=SIDE_OPEN;save();renderSide();if(g==='spec'&&SIDE_OPEN.spec){const q=document.getElementById('ddq');if(q)q.focus()}});
   const dq=document.getElementById('ddq');
   if(dq){dq.oninput=()=>{const q=dq.value.trim().toLowerCase();let n=0;dq.parentElement.querySelectorAll('.subj[data-f]').forEach(b=>{const ok=!q||b.dataset.f.includes(q);b.hidden=!ok;if(ok)n++});dq.parentElement.querySelector('.ddnone').hidden=n>0};
@@ -604,16 +604,16 @@ function renderSide(){
   document.querySelectorAll('#subjects .subj[data-s]').forEach(b=>b.onclick=e=>{
     const cx=e&&e.target.closest&&e.target.closest('[data-sx]');
     if(cx){e.stopPropagation();SIDE_OPEN.sub=SIDE_OPEN.sub===cx.dataset.sx?null:cx.dataset.sx;P.sideOpen=SIDE_OPEN;save();renderSide();return}
-    P.subject=b.dataset.s;{const rt=subjRoot(subjById(P.subject));if(rt&&subjKids(rt).length)SIDE_OPEN.sub=rt.id;else if(!(subjById(P.subject)||{}).parent)SIDE_OPEN.sub=null;P.sideOpen=SIDE_OPEN}if(spec.some(s=>s.id===P.subject))P.lastSpec=P.subject;
+    P.subject=b.dataset.s;{const rt=subjRoot(subjById(P.subject));if(rt&&subjKids(rt).length)SIDE_OPEN.sub=rt.id;else if(!(subjById(P.subject)||{}).parent)SIDE_OPEN.sub=null;P.sideOpen=SIDE_OPEN}if(spec.some(s=>s.id===P.subject)||fin.some(s=>s.id===P.subject))P.lastSpec=P.subject;
     save();if(VIEW!=='practice')setView('practice');renderSide();start(true)});
   document.querySelectorAll('#subjects [data-sx]').forEach(c=>c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();c.click()}});
   document.getElementById('count').value=String(P.count);
   document.getElementById('mode-now').setAttribute('aria-pressed',P.mode==='now');
   document.getElementById('mode-end').setAttribute('aria-pressed',P.mode==='end');
   if(VIEW!=='practice'){for(const id of ['subparts','subjacts']){const b=document.getElementById(id);if(b)b.remove()}return}
-  const s=subj(),root=subjRoot(s);document.getElementById('title').textContent=s.group==='spec'?`${SPEC_LABEL} · ${s.name}`:root&&root!==s?`${subjDisp(root)} · ${subjDisp(s)}`:subjDisp(s);
+  const s=subj(),root=subjRoot(s);document.getElementById('title').textContent=isJobG(s.group)?`${GRP_LABEL[s.group]} · ${s.name}`:root&&root!==s?`${subjDisp(root)} · ${subjDisp(s)}`:subjDisp(s);
   /* ป้าย AI และปุ่มแก้ชื่อ/ลบวิชา อยู่ข้างชื่อวิชาด้านขวา (ไม่อยู่ในเมนูซ้าย) · คลิกใช้ตัวจับเหตุการณ์กลาง data-srenameside / data-sdelside ใน cloud.js */
-  {const adm=typeof isReviewerMe==='function'&&isReviewerMe(),can=s.id!=='specall'&&!s.mixOf&&(s.doc?(adm||!(DOCS.find(x=>x.id===s.doc)||{}).central):adm);
+  {const adm=typeof isReviewerMe==='function'&&isReviewerMe(),can=!isAllSub(s.id)&&!s.mixOf&&(s.doc?(adm||!(DOCS.find(x=>x.id===s.doc)||{}).central):adm);
     let a=document.getElementById('subjacts');
     if(!can&&!s.ai){if(a)a.remove()}else{
       if(!a){a=document.createElement('span');a.id='subjacts';a.className='subjacts';document.getElementById('title').after(a)}
@@ -777,11 +777,14 @@ function renderAISetView(){
 
 /* ---------- mock exam ---------- */
 const MKEY='exam-mock-v1',MSKEY='exam-mock-set';
-const CATS={gen:'ความรู้ความสามารถทั่วไป',spec:'ความรู้เฉพาะตำแหน่งงานสินเชื่อ'};
+const CATS=GRP_LABEL;
 const MOCK_N=[20,40,60,80,100],MOCK_MIN=[15,30,45,60,90,120];
 /* สัดส่วนข้อสอบจริงอยู่ที่ MOCK_GEN (ใต้ mockMins) */
-let SPEC_TOPICS=SPEC.map(x=>x[1]);
-function refreshSpecTopics(){SPEC_TOPICS=SPEC.map(x=>x[1])}
+let SPEC_TOPICS=[],FIN_TOPICS=[];
+function refreshSpecTopics(){SPEC_TOPICS=SPEC.filter(x=>(x[4]||'spec')==='spec').map(x=>x[1]);FIN_TOPICS=SPEC.filter(x=>x[4]==='fin').map(x=>x[1])}
+refreshSpecTopics();
+/* หัวข้อของกลุ่มความรู้เฉพาะตำแหน่ง */
+const jobTopics=g=>g==='fin'?FIN_TOPICS:SPEC_TOPICS;
 let MS={cat:'gen',n:80,min:90,custom:60,limit:3,action:'warn',pick:{gen:[],spec:[]}};
 try{const s=JSON.parse(localStorage.getItem(MSKEY)||'null');if(s)MS={...MS,...s}}catch(e){}
 /* ค่าเริ่มต้นใหม่ของสอบจริงหมวดทั่วไป 80 ข้อ 1 ชม. 30 นาที: ปรับให้ทุกเครื่องหนึ่งครั้ง (ภายหลังเปลี่ยนเองได้) */
@@ -790,8 +793,8 @@ const saveMS=()=>{try{localStorage.setItem(MSKEY,JSON.stringify(MS))}catch(e){}}
 try{M=JSON.parse(localStorage.getItem(MKEY)||'null');if(!M||!['run','done'].includes(M.status)||!Array.isArray(M.items))M=null;else M.filling=false}catch(e){M=null}
 const saveM=()=>{try{if(M)localStorage.setItem(MKEY,JSON.stringify(M));else localStorage.removeItem(MKEY)}catch(e){}};
 /* ---------- รายวิชาในหมวดที่ใช้ออกข้อสอบ (ไม่เลือก = ทุกวิชาในหมวด) ---------- */
-if(!MS.pick||typeof MS.pick!=='object')MS.pick={gen:[],spec:[]};
-const mockSubjs=cat=>SUBJ.filter(x=>x.group===cat&&x.id!=='specall');
+if(!MS.pick||typeof MS.pick!=='object')MS.pick={gen:[],spec:[],fin:[]};
+const mockSubjs=cat=>SUBJ.filter(x=>x.group===cat&&!isAllSub(x.id));
 /* วิชานี้ออกข้อสอบได้ไหมตอนนี้ (มีคลังข้อสอบ / มีตัวสร้างโจทย์ในเครื่อง / มี AI) */
 function mockOK(s,useAI){return bankFor(s).length>0||(s.figOnly&&!LOCAL[s.id]?useAI&&canVision()&&figCards().some(c=>inSubj(c,s.name)):useAI||!s.ai)}
 const mockPicked=cat=>{const ids=new Set(mockSubjs(cat).map(x=>x.id));return (MS.pick[cat]||[]).filter(id=>ids.has(id))};
@@ -820,8 +823,8 @@ function genPlan(n,useAI){
   return raw.filter(r=>r.k>0);
 }
 function specPrompt(list,opt={}){
-  const kb=kbContext([...new Set(list)]),weak=opt.weak||[];
-  return `สร้างข้อสอบใหม่ ${list.length} ข้อ หมวด "ความรู้เฉพาะตำแหน่ง" สำหรับสอบเข้าทำงานธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.) ตำแหน่งพนักงานพัฒนาธุรกิจและงานสินเชื่อ
+  const kb=kbContext([...new Set(list)]),weak=opt.weak||[],fin=(SPEC.find(z=>z[1]===list[0])||[])[4]==='fin';
+  return `สร้างข้อสอบใหม่ ${list.length} ข้อ หมวด "ความรู้เฉพาะตำแหน่ง" สำหรับสอบเข้าทำงานธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.) ${fin?'ตำแหน่งงานการเงินและบัญชี':'ตำแหน่งพนักงานพัฒนาธุรกิจและงานสินเชื่อ'}
 ${opt.level?`ระดับความยาก ${opt.level}: ${levelTxt(opt.level)}`:'ระดับข้อสอบจริง'}
 เลขสุ่ม ${Math.random().toString(36).slice(2,8)} ใช้แค่ทำให้โจทย์ชุดนี้ต่างจากชุดก่อน ห้ามใส่เลขนี้หรือคำว่ารหัสชุดลงในโจทย์ ตัวเลือก หรือคำอธิบาย
 หัวข้อของแต่ละข้อ ต้องตรงตามลำดับนี้:
@@ -900,8 +903,8 @@ async function buildMock(){
   try{
     const picked=mockPicked(cat).filter(id=>mockOK(SUBJ.find(x=>x.id===id),useAI));
     /* เลือกรายวิชาไว้: ออกข้อสอบเฉพาะวิชาที่เลือก แบ่งจำนวนข้อตามสัดส่วน · ไม่เลือก: สัดส่วนข้อสอบจริง */
-    const plan=picked.length?pickPlan(n,picked):cat==='gen'?genPlan(n,useAI):[{id:'specall',k:n}];
-    const tag=cat==='spec'&&!picked.length?q=>({...q,sub:'spec',subName:SPEC_TOPICS.includes(q.topic)?q.topic:'อื่นๆ'}):(q,s)=>({...q,sub:q.sub||s.id,subName:s.name});
+    const plan=picked.length?pickPlan(n,picked):cat==='gen'?genPlan(n,useAI):[{id:ALL_OF[cat]||'specall',k:n}];
+    const tag=isJobG(cat)&&!picked.length?q=>({...q,sub:cat,subName:jobTopics(cat).includes(q.topic)?q.topic:'อื่นๆ'}):(q,s)=>({...q,sub:q.sub||s.id,subName:s.name});
     const level=cat==='gen'?3:0;
     /* ค้นในคลังก่อน (ข้อสอบจริงจากเอกสาร + คลังโจทย์กลาง) ไม่รอ AI · ได้แล้วกดเริ่มสอบได้ทันที ที่เหลือ AI สร้างต่อเบื้องหลัง */
     const seed={};
@@ -1046,9 +1049,9 @@ function renderSetup(el){
   const note=MS.cat==='gen'
     ?(ai?'<p class="catnote">แบบข้อสอบจริง 80 ข้อ: คณิตศาสตร์/การคิดวิเคราะห์ 40 (อนุกรม 5 · คณิตทั่วไป 5 · ตาราง 5 · เงื่อนไขสัญลักษณ์ 10 · อุปมาอุปไมย 5 · เงื่อนไขภาษา 5 · มิติสัมพันธ์ 5) · ภาษาไทย 15 (เรียงประโยค 5 · บทความ/สรุปใจความ 10) · ภาษาอังกฤษ 25 (Conversation 5 · Grammar 5 · Vocabulary 5 · Reading 10) · ตั้งจำนวนข้ออื่นจะเทียบสัดส่วนเดียวกัน</p>'
         :'<p class="catnote">แบบข้อสอบจริง 80 ข้อ: คณิตศาสตร์/การคิดวิเคราะห์ 40 · ภาษาไทย 15 · ภาษาอังกฤษ 25</p><p class="catnote warn">ยังไม่ได้ตั้งค่า AI: ภาษาไทยส่วนเรียงประโยคต้องใช้ AI จึงข้ามไป และแบ่งจำนวนข้อให้วิชาอื่นแทน ตั้งค่า AI ในแถบซ้ายเพื่อให้ครบตามแบบข้อสอบจริง</p>')
-    :`<p class="catnote">${SPEC_TOPICS.join(' · ')}</p><p class="catnote warn">${!ai?'หมวดนี้ต้องใช้ AI สร้างข้อสอบ ตั้งค่า AI ในแถบซ้ายก่อน':activeCards().some(c=>SPEC_TOPICS.includes(c.topic))?`ออกข้อสอบจากบัตรความรู้ ${activeCards().filter(c=>SPEC_TOPICS.includes(c.topic)).length} ใบที่ AI ย่อยจากเอกสารในคลัง เน้นเรื่องที่ยังไม่เคยถามและที่เคยตอบผิด หัวข้อที่ยังไม่มีบัตร AI ใช้หลักการทั่วไป`:DOCS.length?`AI ใช้เอกสาร ${DOCS.length} ไฟล์ในคลังความรู้ประกอบ ข้อที่มาจากเอกสารจะมีอ้างอิงหน้า หัวข้อที่เอกสารไม่ครอบคลุม AI ใช้ความรู้ทั่วไป`:'ยังไม่มีเอกสารในคลังความรู้ AI สร้างจากความรู้ทั่วไป ตัวเลขหรือระเบียบเฉพาะของ ธ.ก.ส. อาจไม่ตรงกับปัจจุบัน อัปโหลดเอกสารได้ที่เมนูคลังความรู้'}</p>`;
+    :`<p class="catnote">${jobTopics(MS.cat).join(' · ')}</p><p class="catnote warn">${!ai?'หมวดนี้ต้องใช้ AI สร้างข้อสอบ ตั้งค่า AI ในแถบซ้ายก่อน':activeCards().some(c=>jobTopics(MS.cat).includes(c.topic))?`ออกข้อสอบจากบัตรความรู้ ${activeCards().filter(c=>jobTopics(MS.cat).includes(c.topic)).length} ใบที่ AI ย่อยจากเอกสารในคลัง เน้นเรื่องที่ยังไม่เคยถามและที่เคยตอบผิด หัวข้อที่ยังไม่มีบัตร AI ใช้หลักการทั่วไป`:DOCS.length?`AI ใช้เอกสาร ${DOCS.length} ไฟล์ในคลังความรู้ประกอบ ข้อที่มาจากเอกสารจะมีอ้างอิงหน้า หัวข้อที่เอกสารไม่ครอบคลุม AI ใช้ความรู้ทั่วไป`:'ยังไม่มีเอกสารในคลังความรู้ AI สร้างจากความรู้ทั่วไป ตัวเลขหรือระเบียบเฉพาะของ ธ.ก.ส. อาจไม่ตรงกับปัจจุบัน อัปโหลดเอกสารได้ที่เมนูคลังความรู้'}</p>`;
   el.innerHTML=`<div class="form">
-    <div class="field"><span class="fl" id="mcat-l">วิชา</span><div class="seg segbig" role="group" aria-labelledby="mcat-l"><button data-cat="gen" aria-pressed="${MS.cat==='gen'}">${CATS.gen}</button><button data-cat="spec" aria-pressed="${MS.cat==='spec'}">${CATS.spec}</button></div></div>
+    <div class="field"><span class="fl" id="mcat-l">วิชา</span><div class="seg segbig" role="group" aria-labelledby="mcat-l"><button data-cat="gen" aria-pressed="${MS.cat==='gen'}">${CATS.gen}</button><button data-cat="spec" aria-pressed="${MS.cat==='spec'}">${CATS.spec}</button><button data-cat="fin" aria-pressed="${MS.cat==='fin'}">${CATS.fin}</button></div></div>
     ${mockPickHTML(ai)}
     ${note}
     <div class="grid2">
@@ -1063,7 +1066,7 @@ function renderSetup(el){
         <div class="field"><label for="mact">ให้ระบบ</label><select id="mact">${opt('warn','แจ้งเตือนและบันทึก',MS.action)}${opt('submit','ส่งข้อสอบอัตโนมัติ',MS.action)}</select></div>
       </div>
     </fieldset>
-    <button class="primary" id="mgen" ${MS.cat==='spec'&&!ai&&!bankFor(SUBJ.find(x=>x.id==='specall')).length?'disabled':''}>สร้างข้อสอบ</button>
+    <button class="primary" id="mgen" ${isJobG(MS.cat)&&!ai&&!bankFor(SUBJ.find(x=>x.id===ALL_OF[MS.cat])).length?'disabled':''}>สร้างข้อสอบ</button>
   </div>`;
   const $=id=>document.getElementById(id);
   el.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{MS.cat=b.dataset.cat;saveMS();renderMock()});
@@ -1105,7 +1108,7 @@ function renderMockDone(el){
     <div class="scorebox"><div><p class="big">${M.score}/${n}</p><p class="src">คะแนนรวม</p></div><div><p class="big">${pctS(M.pct)}</p><p class="src">ร้อยละ</p></div><div><p class="big g-${g}">${g}</p><p class="src">เกรด</p></div></div>
     <p class="src" style="margin:0">ใช้เวลา ${fmtDur(M.used)} จาก ${M.mins} นาที${M.viol.length?` · ออกนอกหน้าสอบ ${M.viol.length} ครั้ง`:''}</p>
     ${why?`<p class="autonote">${esc(why)}</p>`:''}
-    <div class="anal"><p class="lbl">วิเคราะห์ราย${M.cat==='spec'?'หัวข้อ':'วิชา'}</p>${M.groups.map(barRow).join('')}</div>
+    <div class="anal"><p class="lbl">วิเคราะห์ราย${isJobG(M.cat)?'หัวข้อ':'วิชา'}</p>${M.groups.map(barRow).join('')}</div>
     ${swHTML(sw)}
     ${M.viol.length?`<details class="vlog"><summary>บันทึกการออกนอกหน้าสอบ (${M.viol.length} ครั้ง)</summary><ol>${M.viol.map(v=>`<li>นาทีที่ ${fmtClock((v.at-M.startAt)/1000)} · ${esc(v.reason)}</li>`).join('')}</ol></details>`:''}
     <div class="btnrow mnewrow"><button class="primary big" id="mnew">🔄 สอบชุดใหม่</button><button class="ghost" id="mhist">ดูประวัติสอบ</button></div>

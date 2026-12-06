@@ -6,7 +6,7 @@
 const BA={folder:'',q:'',sel:new Set(),limit:60};
 
 /* วิชาที่เป็นโฟลเดอร์ได้: วิชาจริง (ไม่ใช่วิชากลุ่ม ไม่ใช่เมนูย่อยที่กรองจากวิชาแม่) */
-const baFolders=()=>SUBJ.filter(s=>s.id!=='specall'&&!s.mixOf&&!s.child);
+const baFolders=()=>SUBJ.filter(s=>!isAllSub(s.id)&&!s.mixOf&&!s.child);
 const baName=s=>(typeof subjDisp==='function'?subjDisp(s):s.disp)||s.name;
 const baCards=()=>CARDS.filter(c=>c.type==='q'&&c.q&&Array.isArray(c.q.choices));
 
@@ -67,7 +67,8 @@ async function renderBankAdmin(body){
     body.innerHTML=`<p class="src">ข้อสอบจากไฟล์ทุกข้ออยู่ในโฟลเดอร์วิชาเดียว · เปิดโฟลเดอร์เพื่อดู ย้าย ซ่อน หรือแก้ (ข้อที่ AI สร้างแก้ได้จากปุ่ม ✏️ ตอนทำโจทย์)</p>
       <div class="bagrid"><button class="bafold bawarn" data-bf="!"><span class="bai">⚠️</span><b>ต้องตรวจ</b><span class="src">ระบบย้ายวิชาให้ ${auto} · ซ่อนเพราะตอบไม่ได้ ${hid}</span></button></div>
       <p class="lbl">${esc((typeof CATS!=='undefined'&&CATS.gen)||'ความรู้ความสามารถทั่วไป')}</p><div class="bagrid">${grp('gen').map(box).join('')}</div>
-      <p class="lbl">${esc((typeof CATS!=='undefined'&&CATS.spec)||'ความรู้เฉพาะตำแหน่ง')}</p><div class="bagrid">${grp('spec').map(box).join('')}</div>`;
+      <p class="lbl">${esc((typeof CATS!=='undefined'&&CATS.spec)||'ความรู้เฉพาะตำแหน่ง')}</p><div class="bagrid">${grp('spec').map(box).join('')}</div>
+      <p class="lbl">${esc(GRP_LABEL.fin)}</p><div class="bagrid">${grp('fin').map(box).join('')}</div>`;
     body.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{BA.folder=b.dataset.bf;BA.q='';BA.sel.clear();BA.limit=60;renderBankAdmin(body)});
     return;
   }

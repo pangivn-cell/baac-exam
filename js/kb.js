@@ -90,14 +90,14 @@ async function deleteDocSubject(sid){
   if(typeof rebuildCloudIndex==='function')rebuildCloudIndex();syncDocSubjects();renderSide();if(VIEW==='kb')renderKB();
   toast(`${targets===dups?'ลบชุดที่ซ้ำแล้ว':'ลบวิชาแล้ว'}${n?` ${n} ชุด`:''}${hidden?` · ซ่อน ${hidden} ชุด`:''}`);
 }
-const topicsOf=g=>g==='gen'?GEN_TOPICS:SPEC_TOPICS;
+const topicsOf=g=>g==='gen'?GEN_TOPICS:jobTopics(g);
 /* ข้อสอบจริง = ข้อที่ดึงจากไฟล์ข้อสอบตามเอกสาร · ข้อที่ทำถูกแล้วไม่ถูกหยิบมาถามซ้ำ จึงแสดงทั้งจำนวนทั้งหมดและที่เหลือ */
 function subjDesc(s){if(s&&(s.sets||s.mixOf))return s.desc;/* ชุดตาราง: ไม่ใช้ข้อจากคลัง/บัตรความรู้ */
   const tot=bankFor(s,true).length,left=bankFor(s).length;
   const bt=!tot?'':` · ข้อสอบจริงจากไฟล์ ${tot} ข้อ${left===tot?'':left?` · ยังไม่เคยทำถูก ${left} ข้อ`:' · ทำถูกครบทุกข้อแล้ว (AI จะสร้างโจทย์ใหม่จากเนื้อหาแทน)'}`;
   return subjDesc0(s)+bt}
 function subjDesc0(s){
-  if(s.id==='specall'){const n=activeCards().filter(c=>SPEC_TOPICS.includes(c.topic)).length;return `${s.desc} · ${n?`อิงบัตรความรู้ ${n} ใบจากคลังความรู้`:'AI สร้างจากความรู้ทั่วไป ยังไม่มีเอกสารในคลัง'}`}
+  if(isAllSub(s.id)){const n=activeCards().filter(c=>jobTopics(s.group).includes(c.topic)).length;return `${s.desc} · ${n?`อิงบัตรความรู้ ${n} ใบจากคลังความรู้`:'AI สร้างจากความรู้ทั่วไป ยังไม่มีเอกสารในคลัง'}`}
   if(s.group==='gen'&&!s.doc){const n=activeCards().filter(c=>inSubj(c,s.name)).length;if(n)return `${s.desc} · ${activeAI()?`ผสมโจทย์จากบัตรความรู้ ${n} ใบ`:`มีบัตรความรู้ ${n} ใบ (ตั้งค่า AI เพื่อใช้)`}`}
   if(s.doc){const d=DOCS.find(x=>x.id===s.doc);if(!d)return 'ไม่พบเอกสาร';
     const ds=subjDocs(s),ids=new Set(ds.map(x=>x.id)),n=activeCards().filter(c=>ids.has(c.docId)).length,nq=CARDS.some(c=>ids.has(c.docId)&&c.type==='q');
@@ -106,7 +106,7 @@ function subjDesc0(s){
     const src=[...parts].map(([k,v])=>v>1?`${k} (${v} ส่วน)`:k).join(', '),one=parts.size===1;
     const from=one?src:`${parts.size} ไฟล์: ${src}`;
     return n?`โจทย์สร้างจากบัตรความรู้ ${n} ใบที่ AI ย่อยจาก ${from} มีอ้างอิง${d.unit}ทุกข้อ`:nq?`ใช้ข้อสอบจริงจาก ${from} และให้ AI สร้างโจทย์เพิ่มจากเนื้อหาไฟล์`:`โจทย์สร้างจากเนื้อหา ${from} (ยังไม่ได้ย่อยเป็นบัตรความรู้)`}
-  if(s.group==='spec'&&!s.calcGen&&!s.psc){const n=activeCards().filter(c=>inSubj(c,s.name)).length;
+  if(isJobG(s.group)&&!s.calcGen&&!s.psc){const n=activeCards().filter(c=>inSubj(c,s.name)).length;
     return `${s.desc} · ${n?`อิงบัตรความรู้ ${n} ใบจากคลังความรู้`:kbContext([s.name]).text?'อิงเนื้อหาเอกสารในคลังความรู้':'AI สร้างจากความรู้ทั่วไป ยังไม่มีเอกสารในคลัง'}`}
   return s.desc;
 }
@@ -196,7 +196,7 @@ async function unlinkDocSubject(id,topic){
   }
   const cards=CARDS.filter(c=>c.docId===id&&c.topic===topic);
   if(!cards.length){toast('ไม่พบรายการของวิชานี้ในไฟล์','bad');return}
-  const names=[...new Set(SUBJ.filter(s=>s.id!=='specall'&&!s.doc).map(s=>s.name))].filter(n=>n!==topic);
+  const names=[...new Set(SUBJ.filter(s=>!isAllSub(s.id)&&!s.doc).map(s=>s.name))].filter(n=>n!==topic);
   const p=modal(`<p class="mt">เอา “${esc(topic)}” ออกจากไฟล์นี้?</p>
     <p class="src">${esc(d.name)} · ${cards.length} รายการ · ไฟล์ต้นฉบับไม่ถูกลบ</p>
     <label class="lbl" for="ul-to">เก็บรายการไว้ แต่ย้ายไปวิชา</label>
@@ -226,7 +226,7 @@ async function unlinkDocSubject(id,topic){
 async function addDocSubject(id){
   const d=DOCS.find(x=>x.id===id);if(!d)return;
   if(d.central){
-    const names=[...new Set(SUBJ.filter(s=>s.id!=='specall'&&!s.doc).map(s=>s.name))];
+    const names=[...new Set(SUBJ.filter(s=>!isAllSub(s.id)&&!s.doc).map(s=>s.name))];
     const r=await modal(`<p class="mt">เพิ่มวิชาให้ชุดนี้</p>
       <p class="src">${esc(d.name)} · ชุดในคลังกลาง ทุกคนจะเห็นการผูกนี้หลังซิงก์ · บัตรไม่ถูกย้าย</p>
       <label class="lbl" for="as-s">วิชาที่จะใช้ข้อมูลชุดนี้</label>
@@ -241,7 +241,7 @@ async function addDocSubject(id){
   const all=CARDS.filter(c=>c.docId===id);
   if(!all.length){toast('ไฟล์นี้ยังไม่มีบัตรหรือข้อสอบให้ผูกวิชา','bad');return}
   const cur={};for(const c of all)cur[c.topic]=(cur[c.topic]||0)+1;
-  const names=[...new Set(SUBJ.filter(s=>s.id!=='specall'&&!s.doc).map(s=>s.name))];
+  const names=[...new Set(SUBJ.filter(s=>!isAllSub(s.id)&&!s.doc).map(s=>s.name))];
   const free=all.filter(c=>!c.topic||c.topic==='อื่นๆ').length;
   const p=modal(`<p class="mt">เพิ่มวิชาให้ไฟล์นี้</p>
     <p class="src">${esc(d.name)} · ${all.length} รายการ${Object.keys(cur).length?` · ตอนนี้: ${Object.entries(cur).map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}`:''}</p>
@@ -276,7 +276,7 @@ async function addDocSubject(id){
    ตัวเลือกวิชา = รายวิชาที่อยู่ในเมนูจริงเท่านั้น (วิชาที่ลบ/ซ่อนออกจากเมนูแล้วไม่โผล่)
    วิชาของทั้งไฟล์ (d.subs) = วิชาที่ได้ข้อมูลทุกรายการของไฟล์นี้ไปออกข้อสอบ
    วิชาของแต่ละรายการ (c.topic) = วิชาที่เอาข้อนั้นไปออกข้อสอบได้ด้วย (ไฟล์เดียวแบ่งให้หลายวิชาได้) */
-const menuSubjects=()=>{const seen=new Set();return SUBJ.filter(s=>s.id!=='specall'&&!seen.has(s.name)&&seen.add(s.name))};
+const menuSubjects=()=>{const seen=new Set();return SUBJ.filter(s=>!isAllSub(s.id)&&!seen.has(s.name)&&seen.add(s.name))};
 async function linkDocSubjects(id){
   const d=DOCS.find(x=>x.id===id);if(!d)return;
   if(!(typeof isReviewerMe==='function'&&isReviewerMe()||docMine(d))){toast('เชื่อมต่อได้เฉพาะเจ้าของไฟล์หรือผู้ตรวจ/แอดมิน','bad');return}
@@ -284,7 +284,7 @@ async function linkDocSubjects(id){
   if(!cards.length){toast('ไฟล์นี้ยังไม่มีบัตรหรือข้อสอบให้เชื่อมต่อ','bad');return}
   const subs=menuSubjects(),names=new Set(subs.map(s=>s.name)),own=d.label||docBase(d);
   const grp=(g,t)=>{const l=subs.filter(s=>(s.group||'spec')===g);return l.length?`<optgroup label="${esc(t)}">${l.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('')}</optgroup>`:''};
-  const optAll=grp('gen','ความรู้ความสามารถทั่วไป')+grp('spec',typeof SPEC_LABEL!=='undefined'?SPEC_LABEL:'ความรู้เฉพาะตำแหน่ง');
+  const optAll=grp('gen','ความรู้ความสามารถทั่วไป')+grp('spec',typeof SPEC_LABEL!=='undefined'?SPEC_LABEL:'ความรู้เฉพาะตำแหน่ง')+grp('fin',GRP_LABEL.fin);
   const opts=sel=>`<option value="">— ไม่ระบุวิชา —</option>`+optAll.replace(`value="${esc(sel)}"`,`value="${esc(sel)}" selected`);
   const lab=c=>c.type==='q'?'ข้อสอบ: '+String((c.q&&c.q.stem)||'').slice(0,48):String(c.title||c.fact||'').slice(0,52);
   const cur=new Set((d.subs||[]).filter(n=>names.has(n)));
@@ -773,6 +773,7 @@ async function processDoc(doc){
     doc.tries=0;doc.nextTry=0;doc.errCode='';doc.errLocal=false;doc.doneAt=Date.now();doc.cloudFill=false;
     const added=CARDS.filter(c=>c.docId===doc.id).length-cards0;
     if(added>0&&doc.subStatus==='approved'&&!doc.noShare&&ME&&typeof submitDoc==='function')setTimeout(()=>submitDoc(doc,{auto:true}),80);
+    try{await aiNewSubjects(doc)}catch(e){if(e&&e.code==='cancelled')throw e}
     if(doc.newSubj)setTimeout(()=>addSubjectFromDoc(doc),20);
     setTimeout(()=>autoShare(doc),50);
     toast(`${doc.name} พร้อมแล้ว · ${doc.kind==='exam'?`ข้อสอบ ${CARDS.filter(c=>c.docId===doc.id&&c.type==='q').length} ข้อ`:`บัตรความรู้ ${CARDS.filter(c=>c.docId===doc.id).length} ใบ`}`);
@@ -834,6 +835,34 @@ async function ocrDoc(doc){
   }
   doc.warn=fail?`AI อ่านภาพไม่ได้ ${fail} หน้า (ใช้ข้อความที่ดึงได้แทน)`:'';
 }
+/* กติกาเลือกหัวข้อในพรอมป์ย่อยไฟล์ · ไฟล์ที่ให้ AI จัดหัวข้อเอง: AI ตั้งชื่อวิชาใหม่ได้เมื่อเนื้อหาไม่ตรงวิชาเดิม (aiNewSubjects สร้างวิชาให้หลังย่อยเสร็จ) */
+const topicRule=doc=>`- topic เลือกจาก: ${topicsOf(doc.group).join(', ')} หรือ อื่นๆ${doc.topic?'':`
+- ถ้าเนื้อหาไม่ตรงกับหัวข้อใดข้างบนเลย และเป็นเรื่องที่ออกสอบได้และควรเป็นวิชาแยกของตัวเอง (เช่น กฎหมาย ระเบียบ หรือความรู้เฉพาะด้านที่ยังไม่มีในรายการ) ให้ตั้งชื่อวิชาใหม่ใน topic เป็นชื่อเรื่องสั้นๆ 1–5 คำ ใช้ชื่อเดียวกันทุกรายการที่เป็นเรื่องเดียวกัน ห้ามใช้ชื่อไฟล์ ห้ามตั้งชื่อใหม่ที่ความหมายซ้ำหรือใกล้เคียงหัวข้อที่มีอยู่ เรื่องเบ็ดเตล็ดที่ไม่พอเป็นวิชาให้ใช้ อื่นๆ`}`;
+/* ชื่อวิชาใหม่ที่ AI เสนอ (ไม่ตรงหัวข้อเดิม) เก็บไว้ที่บัตร รอรวมยอดตอนย่อยเสร็จ */
+const aiSugTopic=(doc,t)=>{t=String(t||'').trim();return !doc.topic&&t&&t!=='อื่นๆ'&&t.length>=2&&t.length<=40&&!topicsOf(doc.group).includes(t)?t:''};
+/* ย่อยไฟล์เสร็จ: ชื่อวิชาที่ AI เสนอและมีข้อมูลพอ (บัตร ≥5 ใบ หรือข้อสอบ ≥3 ข้อ) → ชื่อตรงวิชาเดิมให้ย้ายเข้าวิชานั้น · ไม่ตรงให้สร้างวิชาใหม่ (สูงสุด 3 วิชาต่อไฟล์ เฉพาะผู้ตรวจ/แอดมิน) */
+async function aiNewSubjects(doc){
+  if(doc.topic)return;
+  const mine=CARDS.filter(c=>c.docId===doc.id&&c.sugTopic&&c.topic==='อื่นๆ');if(!mine.length)return;
+  const by=new Map();for(const c of mine){const k=subjNorm(c.sugTopic);if(!by.has(k))by.set(k,{name:c.sugTopic.trim(),cards:[]});by.get(k).cards.push(c)}
+  const min=doc.kind==='exam'?3:5,changed=[],add=[];
+  for(const g of [...by.values()].sort((a,b)=>b.cards.length-a.cards.length)){
+    if(g.cards.length<min)continue;
+    const ex=SUBJ.find(x=>!x.doc&&!isAllSub(x.id)&&subjNorm(x.name)===subjNorm(g.name));
+    if(ex){for(const c of g.cards){c.topic=ex.name;changed.push(c)}continue}
+    if(SUBJ_ALL.some(x=>subjNorm(x.name)===subjNorm(g.name)))continue;   /* วิชาที่แอดมินซ่อนไว้ ไม่สร้างซ้ำ */
+    if(add.length<3)add.push(g);
+  }
+  if(add.length){
+    const names=add.map(g=>g.name).join(', ');
+    if(typeof addSubjectsCfg==='function'&&typeof isReviewerMe==='function'&&isReviewerMe()){
+      if(await addSubjectsCfg(add.map(g=>({name:g.name,group:doc.group||'spec',desc:`${g.name} · วิชาที่ AI เพิ่มจากไฟล์ ${docBase(doc)}`})))){
+        for(const g of add)for(const c of g.cards){c.topic=g.name;changed.push(c)}
+        toast(`AI เพิ่มวิชาใหม่จากไฟล์ ${doc.name}: ${names} · อยู่ในเมนูซ้ายแล้ว`)}
+    }else toast(`AI เสนอวิชาใหม่จากไฟล์ ${doc.name}: ${names} · ให้ผู้ตรวจหรือแอดมินเพิ่มวิชา (ระหว่างนี้ข้อมูลอยู่ในหัวข้อ อื่นๆ)`);
+  }
+  if(changed.length)await saveCards(changed);
+}
 function digestPrompt(doc,win,figs,onlyFigs,fill){
   return `คุณเป็นผู้เชี่ยวชาญเตรียมสอบเข้าทำงานธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.) อ่านเนื้อหาจากเอกสาร "${doc.name}" ด้านล่างให้เข้าใจ แล้วสกัดเป็น "บัตรความรู้" สำหรับใช้ออกข้อสอบภายหลัง
 กติกา:
@@ -844,7 +873,7 @@ function digestPrompt(doc,win,figs,onlyFigs,fill){
 - เก็บให้ครบทุกหัวข้อตั้งแต่ต้นจนจบเนื้อหา ทุกหน้าที่มีสาระต้องมีอย่างน้อย 1 บัตร หัวข้อที่มีรายละเอียดมากให้แยกเป็นหลายบัตร ไม่จำกัดจำนวนบัตร ห้ามหยุดก่อนถึงหน้าสุดท้าย${fill?`
 - รอบนี้เป็นการเก็บตก: หน้าในเนื้อหาด้านล่างยังไม่มีบัตรเลย ให้ทำบัตรจากทุกสาระในหน้าเหล่านี้ หน้าที่สั้น (เช่น สไลด์) ให้ทำบัตรจากข้อความที่มี ข้ามได้เฉพาะหน้าปก หน้าชื่อบท หรือหน้าที่ไม่มีสาระจริงๆ`:''}
 - ห้ามเติมความรู้ที่ไม่มีในเนื้อหา ตัวเลขต้องตรงตามเอกสาร ถ้าข้อความต้นฉบับพิมพ์ผิดหรือวรรณยุกต์เพี้ยนแต่ความหมายชัด ให้เขียนให้ถูก
-- topic เลือกจาก: ${topicsOf(doc.group).join(', ')} หรือ อื่นๆ
+${topicRule(doc)}
 ${doc.video?`- เนื้อหานี้ถอดมาจากคลิปบทเรียน (ป้าย [⏱ เวลา] คือนาทีในคลิป) เทคนิค วิธีลัด และวิธีคิดของผู้สอนคือสิ่งสำคัญที่สุด ทำบัตร kind "สูตรหรือวิธีคิด" ให้ทุกเทคนิค
 - บัตรเทคนิค: fact เขียนได้ยาวถึง 10 ประโยค บอกว่าเทคนิคคืออะไร ใช้เมื่อไร ทำทีละขั้นอย่างไร พร้อมตัวอย่างโจทย์จากคลิป 1 ข้อแบบครบทุกขั้น (ห้ามข้ามขั้น ห้ามรวมขั้น) และข้อควรระวังที่ผู้สอนบอก
 `:''}- kind เลือกจาก: นิยาม, หลักการ, เงื่อนไข, ข้อยกเว้น, ขั้นตอน, ตัวเลข, สิทธิหน้าที่, บทลงโทษ, เปรียบเทียบ, ข้อเท็จจริง, สูตรหรือวิธีคิด, ไวยากรณ์หรือการใช้ภาษา${doc.group==='gen'&&!doc.video?`
@@ -873,7 +902,7 @@ async function digestDoc(doc){
   const toCards=(r,win,sent)=>{const pages=win.map(p=>p.n);
     return (r&&Array.isArray(r.cards)?r.cards:[]).filter(c=>c&&typeof c.fact==='string'&&c.fact.trim().length>8).map(c=>{
       const figs=(Array.isArray(c.figs)?c.figs:[]).map(String).filter(id=>sent.includes(id));
-      return{id:newId(),docId:doc.id,title:String(c.title||c.fact).slice(0,120),topic:doc.topic||(topicsOf(doc.group).includes(c.topic)?c.topic:'อื่นๆ'),kind:String(c.kind||'ข้อเท็จจริง'),
+      return{id:newId(),docId:doc.id,title:String(c.title||c.fact).slice(0,120),topic:doc.topic||(topicsOf(doc.group).includes(c.topic)?c.topic:'อื่นๆ'),sugTopic:aiSugTopic(doc,c.topic),kind:String(c.kind||'ข้อเท็จจริง'),
         fact:c.fact.trim(),page:pages.includes(+c.page)?+c.page:(figs.length?FIGS.get(figs[0]).page:pages[0]),imp:Math.max(1,Math.min(3,Math.round(+c.importance||2))),at:Date.now(),st:{},
         figs,ansSrc:figs.length?(String(c.answerSource||'').includes('เอกสาร')?'doc':'AI'):''}})};
   const keepNew=async arr=>{
@@ -922,7 +951,7 @@ ${VIZ_RULE}
 - answer คือลำดับตัวเลือกที่ถูก เริ่มจาก 0 ถ้าเอกสารมีเฉลย (ในช่วงนี้หรือในส่วนเฉลยที่แนบ) ให้ใช้เฉลยนั้น และ answerSource เป็น "เอกสาร"
   ${noSolve?'ถ้าเอกสารไม่มีเฉลยของข้อนั้น ให้ answer เป็น -1 และ answerSource เป็น "" ห้ามแก้โจทย์หรือเดาคำตอบเอง (ระบบจะให้ AI อีกตัวทำเฉลยภายหลัง)':'ถ้าไม่มีเฉลย ให้แก้โจทย์เองอย่างรอบคอบทีละขั้น แล้ว answerSource เป็น "AI" ถ้าไม่แน่ใจจริงๆ ให้ answer เป็น -1'}
 - explanation คือเหตุผล 1–3 ขั้น ถ้าเอกสารมีคำอธิบายให้ใช้ของเอกสาร
-- topic เลือกจาก: ${topicsOf(doc.group).join(', ')} หรือ อื่นๆ
+${topicRule(doc)}
 - page คือเลขในป้าย [${doc.unit} ...] ของข้อนั้น
 - ข้ามข้อที่ไม่ใช่ปรนัย และข้อที่โจทย์ขาดหายจนทำไม่ได้
 - ดึงให้ครบทุกข้อตั้งแต่ข้อแรกจนข้อสุดท้ายของเนื้อหา ห้ามหยุดกลางทาง ห้ามสรุปหรือเลือกเฉพาะบางข้อ${fill?`
@@ -1024,7 +1053,7 @@ async function extractDoc(doc){
       const fromDoc=String(q.answerSource||'').includes('เอกสาร');
       const ans=(!local||fromDoc)&&Number.isInteger(+q.answer)&&+q.answer>=0&&+q.answer<choices.length?+q.answer:-1;
       const steps=(Array.isArray(q.explanation)?q.explanation:[q.explanation]).filter(Boolean).map(String);
-      return{id:newId(),docId:doc.id,type:'q',no:String(q.no||''),title:q.stem.trim().slice(0,90),topic:doc.topic||(topicsOf(doc.group).includes(q.topic)?q.topic:'อื่นๆ'),kind:'ข้อสอบ',
+      return{id:newId(),docId:doc.id,type:'q',no:String(q.no||''),title:q.stem.trim().slice(0,90),topic:doc.topic||(topicsOf(doc.group).includes(q.topic)?q.topic:'อื่นๆ'),sugTopic:aiSugTopic(doc,q.topic),kind:'ข้อสอบ',
         fact:`${q.stem.trim()}\nตัวเลือก: ${choices.join(' | ')}${ans>=0?`\nตอบ: ${choices[ans]}`:''}`,page:pages.includes(+q.page)?+q.page:pages[0],imp:2,at:Date.now(),st:{},
         figs,ansSrc:ans<0?'':fromDoc?'doc':'AI',byLocal:local,q:{stem:q.stem.trim(),choices,answer:ans,steps:ans<0?[]:steps,viz:cleanViz(q.viz)}}})};
   const keepNew=async arr=>{
@@ -1078,11 +1107,11 @@ ${ch.map((p,j)=>`คู่ ${j}:\nเดิม (${cardCite(p.o)}): ${p.o.fact}\n
 const radio=(name,val,cur,label,sub)=>`<label class="rad"><input type="radio" name="${name}" value="${val}"${val===cur?' checked':''}><span><b>${label}</b>${sub?`<span class="src">${sub}</span>`:''}</span></label>`;
 function subjPickHTML(cur){
   const opt=s=>`<option value="${esc(s.name)}"${s.name===cur?' selected':''}>${esc(s.name)}</option>`;
-  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'&&s.id!=='specall');
+  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'&&!isAllSub(s.id)),fin=SUBJ.filter(s=>s.group==='fin'&&!isAllSub(s.id));
   return `<fieldset class="ufs"><legend>รายวิชาของไฟล์นี้</legend>
     <select id="usub" style="width:100%" onchange="document.getElementById('unewsubw').hidden=this.value!=='__new'">
-      <option value="">ให้ AI จัดหัวข้อเอง (ไฟล์มีหลายเรื่อง)</option>
-      <optgroup label="${esc(SPEC_LABEL)}">${spec.map(opt).join('')}</optgroup><optgroup label="ความรู้ความสามารถทั่วไป">${gen.map(opt).join('')}</optgroup>
+      <option value="">ให้ AI จัดหัวข้อเอง (ไฟล์มีหลายเรื่อง · เพิ่มวิชาใหม่ให้ถ้าไม่ตรงวิชาเดิม)</option>
+      <optgroup label="${esc(SPEC_LABEL)}">${spec.map(opt).join('')}</optgroup><optgroup label="${esc(GRP_LABEL.fin)}">${fin.map(opt).join('')}</optgroup><optgroup label="ความรู้ความสามารถทั่วไป">${gen.map(opt).join('')}</optgroup>
       ${typeof isReviewerMe==='function'&&isReviewerMe()?'<option value="__new">＋ เพิ่มวิชาใหม่...</option>':''}
     </select>
     <div id="unewsubw" hidden><input id="unewsub" class="cetx" style="width:100%;margin-top:6px" placeholder="ชื่อวิชาใหม่"><input id="unewdesc" class="cetx" style="width:100%;margin-top:6px" placeholder="ขอบเขตเนื้อหา (ไม่ใส่ก็ได้) ช่วยให้ AI ออกโจทย์ตรง">
@@ -1128,7 +1157,7 @@ function detectKind(pages,name){
 }
 function docOptHTML(g,show,kind,noShare,withKind){
   return `${withKind?`<fieldset class="ufs"><legend>ประเภทไฟล์ (ระบบตรวจให้อัตโนมัติ เปลี่ยนได้ถ้าผิด)</legend>${radio('uk','kb',kind||'kb','เนื้อหา/คลังข้อมูล','ตำรา คู่มือ ระเบียบ สรุปเนื้อหา · AI ย่อยเป็นบัตรความรู้แล้วคิดโจทย์ใหม่')}${radio('uk','exam',kind||'kb','ข้อสอบ/ตัวอย่างโจทย์','ข้อสอบเก่า แนวข้อสอบ แบบฝึกหัด · ดึงทุกข้อมาใช้ตรงๆ และเป็นแบบอย่างสร้างข้อใหม่')}</fieldset>`:''}
-    <fieldset class="ufs"><legend>กลุ่มวิชาของเอกสาร</legend>${radio('ug','spec',g,'ความรู้เฉพาะตำแหน่ง','สินเชื่อ NCB PDPA ระเบียบ ธ.ก.ส. ฯลฯ')}${radio('ug','gen',g,'ความรู้ความสามารถทั่วไป','คณิตศาสตร์ อนุกรม เงื่อนไข ภาษาไทย ภาษาอังกฤษ')}</fieldset>
+    <fieldset class="ufs"><legend>กลุ่มวิชาของเอกสาร</legend>${radio('ug','spec',g,GRP_LABEL.spec,'สินเชื่อ NCB PDPA ระเบียบ ธ.ก.ส. ฯลฯ')}${radio('ug','fin',g,GRP_LABEL.fin,'บัญชี การเงินธุรกิจ ภาษี การควบคุมภายใน ตลาดการเงิน ฯลฯ')}${radio('ug','gen',g,'ความรู้ความสามารถทั่วไป','คณิตศาสตร์ อนุกรม เงื่อนไข ภาษาไทย ภาษาอังกฤษ')}</fieldset>
     <fieldset class="ufs"><legend>การใช้งาน</legend>${radio('us','db',show?'show':'db','ใช้เป็นฐานข้อมูลอย่างเดียว','AI ย่อยความรู้แล้วนำไปออกข้อสอบในวิชาของกลุ่มนี้ตามหัวข้อที่ตรงกัน')}${radio('us','show',show?'show':'db','แสดงเป็นรายวิชาด้วย','แสดงในเมนูด้วยชื่อวิชาที่เลือกหรือตั้งด้านบน (ถ้าให้ AI จัดหัวข้อเอง ใช้ชื่อไฟล์) · ตั้งวิชาใหม่จะแสดงในเมนูเสมอ')}</fieldset>`;
 }
 const readSubjOpt=()=>{const v=(document.getElementById('usub')||{}).value||'';if(v!=='__new')return{topic:v,newSubj:false};const n=((document.getElementById('unewsub')||{}).value||'').trim();return n?{topic:n,newSubj:true,topicDesc:((document.getElementById('unewdesc')||{}).value||'').trim()}:{topic:'',newSubj:false}};
@@ -1322,7 +1351,7 @@ function renderKB(){
   const el=kbSheet(),ai=activeAI(),nCards=activeCards().length,nBank=bankItems().length;
   const docBox=d=>{const tp=docTopics(d),busy=PROC_ID===d.id||PROCQ.includes(d.id),localN=CARDS.filter(c=>c.docId===d.id).length,nc=d.cardsRemote?Math.max(localN,+d.cardCount||0):localN,ex=d.kind==='exam',unit=ex?'ข้อ':'ใบ',lab=ex?'ข้อสอบ':'บัตรความรู้',summ=(d.summ||[]).filter(Boolean),figN=docFigs(d.id).length||(d.figMeta||[]).length,rb=typeof docBusyElsewhere==='function'&&docBusyElsewhere(d);
       return `<div class="kdoc" data-id="${d.id}">
-      <div class="kt"><div><p class="kn">${esc(d.name)}</p><p class="src">${d.pages.length?`${d.pages.length} ${d.unit} · ${nf(d.chars)} ตัวอักษร`:(nc?`${lab} ${nc} ${unit}`:'ยังไม่ได้อ่านเนื้อหา')}${d.stored==='drive'?` · ☁ อยู่บน Google Drive${d.size?` (${(d.size/1048576).toFixed(1)} MB)`:''}`:''}${figN?` · รูปประกอบ ${figN} รูป`:''} · เพิ่มเมื่อ ${fmtDate(d.at)}${d.syncAt?' · ☁ ซิงก์แล้ว':''}${d.mem?' · ยังไม่ได้บันทึกถาวร':''}</p></div><span class="tag" style="white-space:nowrap" title="${d.kindAuto?'ระบบตรวจประเภทไฟล์ให้อัตโนมัติ เปลี่ยนได้ที่ ตั้งค่าประเภท/กลุ่ม/การแสดง':''}">${ex?'ข้อสอบ':'เนื้อหา'}${d.kindAuto?' (ตรวจอัตโนมัติ)':''} · ${d.group==='gen'?'ทั่วไป':'เฉพาะตำแหน่ง'} · ${d.show?'แสดงเป็นรายวิชา':'ฐานข้อมูล'}</span></div>
+      <div class="kt"><div><p class="kn">${esc(d.name)}</p><p class="src">${d.pages.length?`${d.pages.length} ${d.unit} · ${nf(d.chars)} ตัวอักษร`:(nc?`${lab} ${nc} ${unit}`:'ยังไม่ได้อ่านเนื้อหา')}${d.stored==='drive'?` · ☁ อยู่บน Google Drive${d.size?` (${(d.size/1048576).toFixed(1)} MB)`:''}`:''}${figN?` · รูปประกอบ ${figN} รูป`:''} · เพิ่มเมื่อ ${fmtDate(d.at)}${d.syncAt?' · ☁ ซิงก์แล้ว':''}${d.mem?' · ยังไม่ได้บันทึกถาวร':''}</p></div><span class="tag" style="white-space:nowrap" title="${d.kindAuto?'ระบบตรวจประเภทไฟล์ให้อัตโนมัติ เปลี่ยนได้ที่ ตั้งค่าประเภท/กลุ่ม/การแสดง':''}">${ex?'ข้อสอบ':'เนื้อหา'}${d.kindAuto?' (ตรวจอัตโนมัติ)':''} · ${d.group==='gen'?'ทั่วไป':d.group==='fin'?'เฉพาะตำแหน่งการเงิน':'เฉพาะตำแหน่ง'} · ${d.show?'แสดงเป็นรายวิชา':'ฐานข้อมูล'}</span></div>
       <p class="kstage ${d.stage==='ready'?'ok':''}">${busy?`<span class="spin sm" aria-hidden="true"></span><span data-prog="${d.id}">${PROC_ID===d.id?'กำลังประมวลผล...':'รอคิวประมวลผล'}</span>`:d.stage==='ready'?`✓ พร้อมใช้ · ${lab} ${nc} ${unit}${ex&&CARDS.some(c=>c.docId===d.id&&c.type==='q'&&c.q.answer<0)?` (ไม่มีเฉลย ${CARDS.filter(c=>c.docId===d.id&&c.type==='q'&&c.q.answer<0).length} ข้อ)`:''}`:`${STAGE_TXT[d.stage]||d.stage||'รอประมวลผล'}${d.stage==='ocr'?` (${visionTodo(d).length} หน้า)`:''}${['queued','read','ready'].includes(d.stage)?'':` · ใช้ AI ประมาณ ${estCalls(d)} ครั้ง`}`}</p>
       ${d.stage==='queued'&&!busy?`<p class="src">${rb?'☁ รอคิวอยู่บนคลาวด์':'อัปโหลดขึ้น Google Drive เรียบร้อยแล้ว ปิดหน้านี้ได้'} · เปิดเว็บจากเครื่องไหนก็ได้ที่ล็อกอินบัญชีนี้ ระบบจะย่อยต่อให้เอง${ai?'':' (ต้องตั้งค่า AI ก่อน)'}</p>`:''}
       ${rb?(leasedElsewhere(d)?`<p class="src">☁ กำลังประมวลผลที่${esc(devLabel(d.leaseBy))}${d.leaseAt?` (เริ่ม ${fmtDate(d.leaseAt)})`:''} · เครื่องนี้ไม่ทำซ้ำ ถ้าเครื่องนั้นปิดไป ระบบรับงานต่อเองภายในไม่กี่นาที</p>`
@@ -1496,12 +1525,12 @@ function cloudBoxHTML(){
     <div class="btnrow" style="justify-content:flex-start"><button class="ghost" id="cloudsync" ${CLOUD.syncing?'disabled':''}>ซิงก์ตอนนี้</button>${isReviewerMe()?'<button class="ghost" id="gorev">ไปหน้าตรวจอนุมัติ</button>':''}${DOCS.some(d=>d.central)?`<button class="ghost" id="gocentral">☁ ข้อมูลในคลังกลาง (${DOCS.filter(d=>d.central).length})</button>`:''}${KB_DONE_N?`<button class="ghost" id="gohist">📁 ประวัติการอัปโหลด (${KB_DONE_N})</button>`:''}</div></div>`;
 }
 /* ค้นหาในคลังกลาง: ชื่อไฟล์ วิชาที่ผูก หัวข้อของบัตร ผู้ส่ง */
-const packHay=d=>(d.name+' '+(d.owner||'')+' '+docTopics(d).map(t=>Array.isArray(t)?t[0]:t&&t.name||t).join(' ')+' '+(d.subs||[]).join(' ')+' '+(d.group==='gen'?'ความรู้ทั่วไป':'เฉพาะตำแหน่ง')).toLowerCase();
+const packHay=d=>(d.name+' '+(d.owner||'')+' '+docTopics(d).map(t=>Array.isArray(t)?t[0]:t&&t.name||t).join(' ')+' '+(d.subs||[]).join(' ')+' '+(d.group==='gen'?'ความรู้ทั่วไป':d.group==='fin'?'เฉพาะตำแหน่งการเงิน':'เฉพาะตำแหน่ง')).toLowerCase();
 function centralListHTML(){
   const all=DOCS.filter(d=>d.central);if(!all.length)return '';
   const q=KB_CQ.trim().toLowerCase(),packs=q?all.filter(d=>q.split(/\s+/).every(w=>packHay(d).includes(w))):all;
   return `<p class="lbl">ชุดในคลังกลาง ${q?`พบ ${packs.length} จาก ${all.length} ชุด`:`${all.length} ชุด`} · อนุมัติแล้วทั้งหมด ทุกคนใช้ร่วมกัน</p>${q&&!packs.length?'<p class="src" style="text-align:center">ไม่พบชุดที่ตรงกับคำค้น</p>':''}<p class="src">ป้ายสีฟ้า = วิชาที่โจทย์/ความรู้ในชุดนั้นไปอยู่ พร้อมจำนวน · "แสดงเป็นรายวิชา" = ให้ชุดนี้ขึ้นเป็นวิชาของตัวเองในเมนูซ้าย</p>`+packs.slice().reverse().map(d=>{const nc=CARDS.filter(c=>c.docId===d.id).length,ex=d.kind==='exam',summ=(d.summ||[]).filter(Boolean);
-    return `<div class="kdoc" data-cid="${d.id}"><div class="kt"><div><p class="kn">${esc(d.name)}</p><p class="src">ประเภท: ${ex?`คลังข้อสอบ ${nc} ข้อ (ใช้ออกข้อสอบตรงๆ และเป็นแบบอย่างโจทย์)`:`บัตรความรู้ ${nc} ใบ (AI ใช้คิดโจทย์ใหม่)`} · กลุ่ม${d.group==='gen'?'ความรู้ทั่วไป':'เฉพาะตำแหน่ง'} · ส่งโดย ${esc(d.owner||'-')}</p></div><span class="substat ok" style="white-space:nowrap">✓ อนุมัติแล้ว</span></div>
+    return `<div class="kdoc" data-cid="${d.id}"><div class="kt"><div><p class="kn">${esc(d.name)}</p><p class="src">ประเภท: ${ex?`คลังข้อสอบ ${nc} ข้อ (ใช้ออกข้อสอบตรงๆ และเป็นแบบอย่างโจทย์)`:`บัตรความรู้ ${nc} ใบ (AI ใช้คิดโจทย์ใหม่)`} · กลุ่ม${d.group==='gen'?'ความรู้ทั่วไป':d.group==='fin'?'เฉพาะตำแหน่งการเงิน':'เฉพาะตำแหน่ง'} · ส่งโดย ${esc(d.owner||'-')}</p></div><span class="substat ok" style="white-space:nowrap">✓ อนุมัติแล้ว</span></div>
       ${docTopics(d).length?`<div class="tags">${chipHTML(d,docTopics(d))}${nc&&isReviewerMe()?'<button class="tag tagadd" type="button" data-addsubj>＋ เพิ่มวิชา</button>':''}</div>`:''}
       ${summ.length?det('s'+d.id,'สรุปเนื้อหา',`<div class="ksum">${summ.map(s=>`<p>${esc(s)}</p>`).join('')}</div>`):''}
       ${nc?det('c'+d.id,`${ex?'ข้อสอบ':'บัตรความรู้'} (${nc})${isReviewerMe()?' · ผู้ตรวจแก้ได้':''}`,`<div class="kcards">${KB_OPEN.has('c'+d.id)?cardsHTML(d):''}</div>`):''}

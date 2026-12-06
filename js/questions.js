@@ -416,7 +416,7 @@ function thaiPart(q){
 }
 function bankFor(s,all){if(s.mixOf)return s.mixOf.flatMap(id=>{const k=subjById(id);return k?bankFor(k,all):[]});
   if(s.child==='thai'){const t=SUBJ.find(x=>x.id==='thai');return t?bankFor(t,all).filter(c=>thaiPart(c.q)===s.thaiPart):[]}
-  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s),g=(s.group||s.cat)==='gen';return b.filter(c=>(ids.has(c.docId)&&!(c.subjFixed&&c.topic!==s.name)&&!(g&&specRoute(c)))||inSubj(c,s.name))}return s.id==='specall'?b.filter(c=>SPEC_TOPICS.some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
+  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s),g=(s.group||s.cat)==='gen';return b.filter(c=>(ids.has(c.docId)&&!(c.subjFixed&&c.topic!==s.name)&&!(g&&specRoute(c)))||inSubj(c,s.name))}return isAllSub(s.id)?b.filter(c=>jobTopics(s.group).some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
 /* คลังที่แบ่งระดับไว้ (นับอายุ นับขาสัตว์ บวกเลข): หยิบเฉพาะข้อระดับเดียวกับที่ตัวสร้างโจทย์ใช้ ข้อที่ไม่มีระดับใช้ได้ทุกระดับ */
 const atLevel=(pool,level)=>{if(!level)return pool;const t=new Set(tierMix(level,99).map(x=>x.t));return pool.filter(c=>!c.level||t.has(c.level))};
 /* ---------- ภาษาอังกฤษ 4 ส่วน (แบบข้อสอบ ธ.ก.ส./ก.พ.): Conversation · Structure/Grammar · Vocabulary · Reading ----------
@@ -516,7 +516,7 @@ function cardMixCount(s,n){
   const k=activeCards().filter(c=>inSubj(c,s.name)).length;if(!k)return 0;
   return s.ai?Math.min(n,k*2):Math.min(Math.max(1,Math.round(n*.4)),k*2);
 }
-const rotTopics=()=>{const order=shuffle(SPEC_TOPICS.slice());return(k,b)=>Array.from({length:k},(_,i)=>order[(b+i)%order.length])};
+const rotTopics=(T=SPEC_TOPICS)=>{const order=shuffle(T.slice());return(k,b)=>Array.from({length:k},(_,i)=>order[(b+i)%order.length])};
 /* ---------- บันทึกโจทย์ที่เคยทำ (เก็บในเครื่องนี้) ----------
    ตอบถูกแล้ว = ไม่แสดงข้อนั้นอีก · ตอบผิด = เก็บทั้งข้อไว้ แล้วนำกลับมาให้ตอบใหม่จนกว่าจะตอบถูก */
 const QLOG_KEY='exam-qlog';let QLOG={};
@@ -579,7 +579,7 @@ async function pullQLog(){
 /* ข้อที่เคยตอบผิดของวิชานี้ เก่าสุดก่อน */
 function retryItems(s,k){
   if(k<=0)return[];
-  return Object.values(QLOG).filter(e=>e.s==='w'&&e.q&&(e.sub===s.id||(s.id==='specall'&&SPEC_TOPICS.includes(e.q.topic||e.q.subName))))
+  return Object.values(QLOG).filter(e=>e.s==='w'&&e.q&&(e.sub===s.id||(isAllSub(s.id)&&jobTopics(s.group).includes(e.q.topic||e.q.subName))))
     .filter(e=>!(e.q.sub==='psc'&&typeof pscRetryOK==='function'&&!pscRetryOK(e.q)))
     .sort((a,b)=>a.t-b.t)
     /* ข้อที่เคยตอบผิดเก็บไว้เป็นฉบับเก่า: ใช้การ์ดฉบับล่าสุดถ้าถูกแก้แล้ว (รูป/เฉลยใหม่) และข้ามข้อที่ใช้ไม่ได้แล้ว (ถูกลบ/รูปหาย/ตัวเลือกหาย) */
@@ -760,9 +760,9 @@ async function makeNew0(s,level,n,o,pool){
     if(!has&&!docWindows(doc).length)throw{code:'doc_empty'};
     return (await run(has?cardPF(()=>activeCards().filter(mine),k=>Array(k).fill(null),level,weak):(k,b)=>docPrompt(doc,level,k,b,weak),n)).map(tag);
   }
-  if(s.id==='specall'){const tf=rotTopics();
-    return (await run(act.some(c=>SPEC_TOPICS.includes(c.topic))?cardPF(activeCards,tf,level,weak,2):(k,b)=>specPrompt(tf(k,b),{level,weak}),n)).map(tag)}
-  if(s.group==='spec')
+  if(isAllSub(s.id)){const T=jobTopics(s.group),tf=rotTopics(T);
+    return (await run(act.some(c=>T.includes(c.topic))?cardPF(activeCards,tf,level,weak,2):(k,b)=>specPrompt(tf(k,b),{level,weak}),n)).map(tag)}
+  if(isJobG(s.group))
     return (await run(act.some(c=>inSubj(c,s.name))?cardPF(activeCards,k=>Array(k).fill(s.name),level,weak,2):k=>specPrompt(Array(k).fill(s.name),{level,weak}),n)).map(tag);
   /* subjects that need pictures (มิติสัมพันธ์): AI can't draw new figures reliably, so figure cards from uploaded documents (each used once)
      plus the local generator that draws its own figures with known answers */

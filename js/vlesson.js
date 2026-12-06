@@ -103,7 +103,7 @@ function vlPageText(s){
   if(s.tips.length)t+=`\nเทคนิค/ข้อควรระวังจากผู้สอน:${s.tips.map(x=>`\n- ${x}`).join('')}`;
   return t.trim();
 }
-function vlGroupOf(subj){return typeof GEN_TOPICS!=='undefined'&&GEN_TOPICS.includes(subj)?'gen':'spec'}
+function vlGroupOf(subj){return typeof GEN_TOPICS!=='undefined'&&GEN_TOPICS.includes(subj)?'gen':typeof FIN_TOPICS!=='undefined'&&FIN_TOPICS.includes(subj)?'fin':'spec'}
 /* สร้างเอกสารจากบทเรียนที่ถอดแล้ว แล้วเข้าคิวย่อยเป็นบัตรความรู้ */
 async function vlMakeDoc(job){
   const pages=job.ss.map((s,i)=>({n:i+1,text:vlPageText(s),t:s.t}));

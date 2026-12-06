@@ -120,7 +120,7 @@ function renderHome(){
   if(VIEW!=='home')return;
   const last=subjById(P.subject),li=levelInfo(P.pass),pct=Math.max(0,Math.min(100,((P.pass||0)-li.from)/Math.max(1,li.to-li.from)*100));
   head(ME?`สวัสดี ${ME.name}`:'หน้าแรก',ME?'พร้อมฝึกต่อวันนี้หรือยัง เลือกได้เลยด้านล่าง':'เลือกสิ่งที่อยากทำ');
-  const el=document.getElementById('sheet'),gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec');
+  const el=document.getElementById('sheet'),gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'),fin=SUBJ.filter(s=>s.group==='fin');
   const H=typeof HIST!=='undefined'?HIST:[],rec=H.slice(-10),avg=rec.length?rec.reduce((a,h)=>a+(h.pct||0),0)/rec.length:null;
   const mock=H.filter(h=>h.kind==='mock').pop(),day=new Date().toDateString(),today=H.filter(h=>new Date(h.at).toDateString()===day).length;
   const days=new Set(H.map(h=>new Date(h.at).toDateString()));let streak=0;for(const d=new Date();days.has(d.toDateString());d.setDate(d.getDate()-1))streak++;
@@ -160,6 +160,7 @@ function renderHome(){
       <p class="lbl">ความรู้ความสามารถทั่วไป</p><div class="hsubs">${subjBtns(gen)}</div>
       <div class="hsech2"><p class="lbl">${SPEC_LABEL}</p><input class="tx" type="search" id="hq" placeholder="ค้นหาหัวข้อ เช่น หนี้, PDPA" aria-label="ค้นหาหัวข้อ"></div>
       <div class="hsubs" id="hspec">${subjBtns(spec)}</div>
+      <p class="lbl">${GRP_LABEL.fin}</p><div class="hsubs">${subjBtns(fin)}</div>
       <p class="src">ป้าย <span class="aitag">AI</span> = วิชาที่ใช้ AI สร้างโจทย์ ต้องใส่ AI key ก่อน · วิชาที่ไม่มีป้าย ระบบสร้างโจทย์เองได้ทันที</p>
     </section>
     ${recent.length?`<section class="hsec"><div class="hsech"><h2>🕘 สอบล่าสุด</h2><button class="ghost" data-go="hist">ดูทั้งหมด →</button></div>
@@ -169,7 +170,7 @@ function renderHome(){
   if($('hlog'))$('hlog').onclick=()=>loginDialog();
   if($('hstart'))$('hstart').onclick=()=>$('hpick').scrollIntoView({behavior:'smooth',block:'start'});
   el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setView(b.dataset.go));
-  const go=id=>{P.subject=id;if((subjById(id)||{}).group==='spec')P.lastSpec=id;save();setView('practice');renderSide();start(true)};
+  const go=id=>{P.subject=id;if(isJobG((subjById(id)||{}).group))P.lastSpec=id;save();setView('practice');renderSide();start(true)};
   el.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>go(b.dataset.hs));
   /* มีชุดที่ทำค้าง: ต่อข้อถัดไปที่ยังไม่ตอบ · ไม่มี: เริ่มชุดใหม่ */
   if($('hlast'))$('hlast').onclick=()=>{if(!resumeRun(last.id))go(last.id)};

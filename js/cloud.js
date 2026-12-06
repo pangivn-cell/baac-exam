@@ -474,7 +474,7 @@ async function renderReview(){
       const snap=await f.fs.getDocs(f.fs.query(f.fs.collection(f.db,'subs'),f.fs.where('status','==','pending')));
       const list=snap.docs.map(s=>({id:s.id,...s.data()}));
       body.innerHTML=list.length?list.map(p=>`<div class="kdoc" data-sub="${p.id}"><div class="kt"><div><p class="kn">${esc(p.title)}${p.parts>1?` (ส่วนที่ ${p.part}/${p.parts})`:''}</p>
-        <p class="src">ส่งโดย ${esc(p.ownerName||'-')} · ${p.kind==='exam'?'ข้อสอบ':'บัตรความรู้'} ${p.count} ${p.kind==='exam'?'ข้อ':'ใบ'} · ${p.group==='gen'?'ทั่วไป':'เฉพาะตำแหน่ง'}${(p.figIds||[]).length?` · รูป ${p.figIds.length}`:''}</p></div></div>
+        <p class="src">ส่งโดย ${esc(p.ownerName||'-')} · ${p.kind==='exam'?'ข้อสอบ':'บัตรความรู้'} ${p.count} ${p.kind==='exam'?'ข้อ':'ใบ'} · ${p.group==='gen'?'ทั่วไป':p.group==='fin'?'เฉพาะตำแหน่งการเงิน':'เฉพาะตำแหน่ง'}${(p.figIds||[]).length?` · รูป ${p.figIds.length}`:''}</p></div></div>
         <details class="kprev"><summary>ดูตัวอย่าง ${Math.min(30,p.count)} รายการแรก</summary><div class="kcards">${(p.cards||[]).slice(0,30).map(previewCard).join('')}</div></details>
         <div class="btnrow" style="justify-content:flex-start"><button class="primary" data-ok>อนุมัติเข้าคลังกลาง</button><button class="ghost" data-no>ไม่อนุมัติ</button></div></div>`).join('')
         :'<p class="src" style="text-align:center">ไม่มีรายการรออนุมัติ</p>';
@@ -555,7 +555,7 @@ async function renderReview(){
 async function editCardDialog(c){
   /* เลือกรายวิชา/หัวข้อของบัตรได้เอง (วิชามาตรฐาน วิชาที่แอดมินเพิ่ม และหัวข้อเดิมของบัตร) */
   const topicSel=()=>{
-    const names=[...new Set([...SUBJ.filter(s=>!String(s.id).startsWith('doc_')&&s.id!=='specall').map(s=>s.name),c.topic].filter(Boolean))];
+    const names=[...new Set([...SUBJ.filter(s=>!String(s.id).startsWith('doc_')&&!isAllSub(s.id)).map(s=>s.name),c.topic].filter(Boolean))];
     return `<label class="lbl" for="ce-tp">รายวิชา/หัวข้อ</label><select id="ce-tp" class="cetx">${names.map(t=>`<option value="${esc(t)}"${t===c.topic?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   };
   if(c.type==='q'){
@@ -742,14 +742,14 @@ async function mergeSubjects(targetId,srcIds){
 }
 async function mergeSubjectsDialog(){
   if(!isReviewerMe()){toast('รวมรายวิชาได้เฉพาะผู้ตรวจหรือแอดมิน','bad');return}
-  const list=SUBJ.filter(s=>s.id!=='specall');
+  const list=SUBJ.filter(s=>!isAllSub(s.id));
   const grp=(g,t)=>{const l=list.filter(s=>(s.group||'spec')===g);return l.length?`<optgroup label="${esc(t)}">${l.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</optgroup>`:''};
   const SL=typeof SPEC_LABEL!=='undefined'?SPEC_LABEL:'ความรู้เฉพาะตำแหน่ง';
   const amount=s=>{const q=bankFor(s,true).length,k=activeCards().filter(c=>inSubj(c,s.name)||(s.doc&&typeof subjDocIds==='function'&&subjDocIds(s).has(c.docId))).length;return `${q} ข้อ · ${k} บัตร`};
   const p=modal(`<p class="mt">🔗 รวมรายวิชา</p>
     <p class="src">ข้อมูลทั้งหมดของวิชาที่ติ๊ก (ข้อสอบ บัตรความรู้ ไฟล์ที่เชื่อมต่อ และโจทย์ในคลังโจทย์กลาง) จะย้ายไปรวมที่วิชาปลายทาง แล้ววิชาที่ติ๊กจะหายจากเมนูของทุกคน</p>
     <label class="lbl" for="mg-t">1. วิชาปลายทาง (วิชาที่จะเหลืออยู่)</label>
-    <select class="tx" id="mg-t"><option value="">— เลือกวิชา —</option>${grp('gen','ความรู้ความสามารถทั่วไป')}${grp('spec',SL)}</select>
+    <select class="tx" id="mg-t"><option value="">— เลือกวิชา —</option>${grp('gen','ความรู้ความสามารถทั่วไป')}${grp('spec',SL)}${grp('fin',GRP_LABEL.fin)}</select>
     <p class="lbl">2. วิชาที่จะรวมเข้าไป</p>
     <input class="tx" type="search" id="mg-q" placeholder="ค้นหาวิชา" aria-label="ค้นหาวิชา">
     <div class="lkchips" id="mg-src">${list.map(s=>`<label class="lkchip" data-mgid="${esc(s.id)}"><input type="checkbox" data-mg="${esc(s.id)}"><span>${esc(s.name)} <small class="src">(${amount(s)})</small></span></label>`).join('')}</div>
@@ -840,6 +840,15 @@ document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.close
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-srenameside]');if(!b)return;e.preventDefault();e.stopPropagation();renameSideSubject(b.dataset.srenameside)},true);
 document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('[data-srenameside]');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();renameSideSubject(b.dataset.srenameside)},true);
 /* ---------- เพิ่มวิชาจากไฟล์ที่อัปโหลด: สร้างเมื่อย่อยเสร็จและมีข้อมูลแล้ว ---------- */
+/* เพิ่มหลายวิชาพร้อมกัน (AI ตั้งวิชาใหม่ตอนย่อยไฟล์) · list = [{name,group,desc}] · เฉพาะผู้ตรวจ/แอดมิน */
+async function addSubjectsCfg(list){
+  if(!isReviewerMe()||!list.length)return false;
+  const add=[...(SUBJ_CFG.add||[])];for(const a of list)add.push({id:'u'+newId(),name:a.name,group:a.group||'spec',desc:a.desc||a.name,kw:[a.name],byAI:true});
+  const f=await fb();const next={add,hide:(SUBJ_CFG.hide||[]).slice(),rename:SUBJ_CFG.rename||{},alias:SUBJ_CFG.alias||{}};
+  await f.fs.setDoc(fsDoc('config','subjects'),{...next,updatedAt:f.fs.serverTimestamp(),by:ME.name});
+  SUBJ_PENDING=next;SUBJ_CHECKED=Date.now();applySubjectCfg(true,true);
+  return true;
+}
 async function addSubjectFromDoc(doc){
   const n=CARDS.filter(c=>c.docId===doc.id).length;
   if(!doc.newSubj||!doc.topic||!n)return;

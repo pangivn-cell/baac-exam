@@ -12,7 +12,7 @@ const QGEN_BATCH=10,QGEN_LEVELS=[3,2,4,1,5];
 /* วิชาที่ต้องเติม: ใช้ AI สร้างโจทย์ และแบ่งเข้าคลังกลางได้ */
 /* วิชาผลิตภัณฑ์ ธ.ก.ส. (s.psc): ไม่มี AI ก็สร้างจากเนื้อหาเว็บได้ แต่มี AI แล้วให้ AI คิดทั้งหมด จึงเติมเข้าคลังกลางด้วย (เดิมขึ้น ไม่ใช้เครดิต และไม่เคยถูกเติม) */
 const qgenAI=s=>!!(s&&(s.ai||s.psc));
-const qgenSubj=s=>qgenAI(s)&&!s.doc&&s.id!=='specall';
+const qgenSubj=s=>qgenAI(s)&&!s.doc&&!isAllSub(s.id);
 async function qgenCounts(force){
   /* อ่านคลังกลางทั้งชุด (หลายร้อยรายการ) → เก็บไว้ 1 ชั่วโมง (เดิม 10 นาที กินโควตาอ่านฟรีรายวัน) */
   if(!force&&QGEN.counts&&Date.now()-QGEN.countAt<60*60e3)return QGEN.counts;
@@ -22,7 +22,7 @@ async function qgenCounts(force){
     else{const f=await fb(),snap=await f.fs.getDocs(f.fs.collection(f.db,'qpool'));
       for(const d of snap.docs){const x=d.data();pool[x.sub]=(pool[x.sub]||0)+((x.items||[]).length)}}}catch(e){console.warn('qgen count',e&&e.code||e)}
   const out={};
-  for(const s of SUBJ){if(s.id==='specall')continue;const real=bankFor(s,true).length;out[s.id]={real,pool:pool[s.id]||0,total:real+(pool[s.id]||0)}}
+  for(const s of SUBJ){if(isAllSub(s.id))continue;const real=bankFor(s,true).length;out[s.id]={real,pool:pool[s.id]||0,total:real+(pool[s.id]||0)}}
   QGEN.counts=out;QGEN.countAt=Date.now();return out;
 }
 /* ใช้ AI ตัวไหนกับวิชานี้: AI ในเครื่องก่อน ยกเว้นวิชาที่ต้องดูรูป หรือ AI ในเครื่องสร้างไม่สำเร็จ 2 รอบติด (จำไว้ 1 วัน) */
@@ -164,7 +164,7 @@ function renderQGen(){
       <div class="qgbar"><i style="width:${none?0:100}%" class="ok"></i></div>
       ${none?`<button class="ghost danger" data-qgdel="${esc(s.id)}">🗑 ลบวิชา</button>`:'<span></span>'}</div>`};
   const grp=(t,l)=>l.length?`<section class="hsec"><div class="hsech"><h2>${t}</h2></div>${l.map(row).join('')}</section>`:'';
-  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'&&s.id!=='specall');
+  const gen=SUBJ.filter(s=>s.group==='gen'&&!s.child),spec=SUBJ.filter(s=>s.group==='spec'&&!isAllSub(s.id)),fin=SUBJ.filter(s=>s.group==='fin'&&!isAllSub(s.id));
   const due=SUBJ.filter(s=>qgenSubj(s)&&cnt[s.id]&&cnt[s.id].total<QGEN.min).length;
   const tells=tellQueue().length,balRt=localUp()?{p:'local',model:LLMHOST.model}:(cloud&&cloud!=='claude'?{p:cloud,model:''}:null);
   el.innerHTML=`<div class="qgtop">
@@ -181,7 +181,7 @@ function renderQGen(){
       <p class="src">ข้อที่คำตอบที่ถูกยาวกว่าตัวเลือกอื่นชัดเจน ระบบให้ AI ย่อข้อถูกและเขียนตัวลวงให้ยาวใกล้กัน แล้วให้ AI แก้โจทย์ใหม่โดยไม่เห็นเฉลย ต้องได้ข้อเดิมจึงใช้ฉบับใหม่ (ทุกคนเห็น) ระหว่างรอปรับ ข้อเหล่านี้ถูกหยิบมาน้อยลง เครื่องที่เปิด AI ในเครื่องปรับให้เองเมื่อว่าง</p>
       <div class="hopt"><b>${tells?`รอปรับ ${tells} ข้อ`:'✓ ไม่มีข้อที่เดาจากความยาวได้'}</b>${QGEN.balDone?`<span class="src">ปรับแล้วรอบนี้ ${QGEN.balDone} ข้อ</span>`:''}
         ${tells?`<button class="ghost" id="qg-bal" ${QGEN.busy||!balRt?'disabled':''}>${QGEN.busy==='balance'?'⏳ กำลังปรับ...':`ปรับเลย 5 ข้อ${balRt?` (${esc(AINAME[balRt.p]||balRt.p)})`:''}`}</button>`:''}</div></section>
-    ${grp('ความรู้ความสามารถทั่วไป',gen)}${grp(typeof SPEC_LABEL!=='undefined'?SPEC_LABEL:'ความรู้เฉพาะตำแหน่ง',spec)}
+    ${grp('ความรู้ความสามารถทั่วไป',gen)}${grp(typeof SPEC_LABEL!=='undefined'?SPEC_LABEL:'ความรู้เฉพาะตำแหน่ง',spec)}${grp(GRP_LABEL.fin,fin)}
     ${QGEN.log.length?`<section class="hsec"><div class="hsech"><h2>🕘 ประวัติการสร้าง</h2></div><div class="hrec">${QGEN.log.slice(0,12).map(l=>`<div class="hrecr"><div><b>${esc(l.sub)}</b><span class="src">${fmtDate(l.at)}${l.level?` · ระดับ ${l.level}`:''}</span></div><span class="src">${l.err?'ไม่สำเร็จ: '+esc(l.err):esc(AINAME[l.by]||l.by||'')}</span><b class="${l.n?'okt':'badt'}">${l.n?'+'+l.n:'0'}</b></div>`).join('')}</div></section>`:''}`;
   const $=id=>document.getElementById(id);
   $('qg-auto').onchange=e=>{QGEN.auto=e.target.checked;saveQGen();if(QGEN.auto)qgenTick()};

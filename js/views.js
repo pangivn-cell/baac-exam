@@ -439,4 +439,4 @@ if(M&&M.status==='run'){
     if(M.viol.length>=M.limit&&M.action==='submit'){setView('mock');submitMock('cheat')}
     else{graceUntil=Date.now()+1500;setView('mock');startTick();warnViol()}
   }
-}else setView(M&&M.status==='done'?'mock':'home');
+}else setView('home');   /* เปิดแอปมาที่หน้าแรกเสมอ (เดิมถ้ามีผลสอบจริงที่จบแล้วจะเปิดหน้าผลสอบค้างไว้) · ผลสอบดูได้ที่ประวัติสอบ */

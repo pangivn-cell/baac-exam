@@ -790,7 +790,7 @@ const jobTopics=g=>g==='fin'?FIN_TOPICS:SPEC_TOPICS;
 let MS={cat:'gen',n:80,min:90,custom:60,limit:3,action:'warn',pick:{gen:[],spec:[]}};
 try{const s=JSON.parse(localStorage.getItem(MSKEY)||'null');if(s)MS={...MS,...s}}catch(e){}
 /* ค่าเริ่มต้นใหม่ของสอบจริงหมวดทั่วไป 80 ข้อ 1 ชม. 30 นาที: ปรับให้ทุกเครื่องหนึ่งครั้ง (ภายหลังเปลี่ยนเองได้) */
-if(MS.v!==2){MS.v=2;if(MS.cat==='gen'||!MS.cat){MS.n=80;MS.min=90}try{localStorage.setItem(MSKEY,JSON.stringify(MS))}catch(e){}}
+if(MS.v!==3){MS.v=3;if(MS.cat==='gen'||!MS.cat){MS.n=80;MS.min=90}try{localStorage.setItem(MSKEY,JSON.stringify(MS))}catch(e){}}
 const saveMS=()=>{try{localStorage.setItem(MSKEY,JSON.stringify(MS))}catch(e){}};
 try{M=JSON.parse(localStorage.getItem(MKEY)||'null');if(!M||!['run','done'].includes(M.status)||!Array.isArray(M.items))M=null;else M.filling=false}catch(e){M=null}
 const saveM=()=>{try{if(M)localStorage.setItem(MKEY,JSON.stringify(M));else localStorage.removeItem(MKEY)}catch(e){}};
@@ -1071,7 +1071,8 @@ function renderSetup(el){
     <button class="primary" id="mgen" ${isJobG(MS.cat)&&!ai&&!bankFor(SUBJ.find(x=>x.id===ALL_OF[MS.cat])).length?'disabled':''}>สร้างข้อสอบ</button>
   </div>`;
   const $=id=>document.getElementById(id);
-  el.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{MS.cat=b.dataset.cat;saveMS();renderMock()});
+  /* เลือกหมวดความรู้ความสามารถทั่วไป: ตั้งเป็นแบบข้อสอบจริง 80 ข้อ 90 นาทีทุกครั้ง (เปลี่ยนเองได้หลังเลือก) */
+  el.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{if(MS.cat===b.dataset.cat)return;MS.cat=b.dataset.cat;if(MS.cat==='gen'){MS.n=80;MS.min=90}saveMS();renderMock()});
   el.querySelectorAll('[data-mpick]').forEach(b=>b.onclick=()=>{const id=b.dataset.mpick,l=new Set(MS.pick[MS.cat]||[]);if(l.has(id))l.delete(id);else l.add(id);MS.pick[MS.cat]=[...l];saveMS();renderMock()});
   const mc=$('mpclear');if(mc)mc.onclick=()=>{MS.pick[MS.cat]=[];saveMS();renderMock()};
   const ma=$('mpall');if(ma)ma.onclick=()=>{MS.pick[MS.cat]=mockSubjs(MS.cat).filter(s=>mockOK(s,!!activeAI())).map(s=>s.id);saveMS();renderMock()};

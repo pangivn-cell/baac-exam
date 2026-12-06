@@ -249,7 +249,18 @@ const figMissing=c=>{const q=c.q||c;return [...String((q.stem||'')+' '+(q.choice
 /* ข้อความที่มีป้ายรูป → แสดงรูปจริงตรงตำแหน่งป้าย */
 const figText=(t,cls)=>esc(String(t||'')).replace(FIG_TOK,(m,id)=>figHTML(id,cls||'qfig infig'));
 /* มิติสัมพันธ์: เลิกใช้ข้อที่ตัดรูปจากเอกสาร (รูปไม่ชัด/ตัดไม่พอดี) ใช้คลังที่ระบบวาดเอง 100 ข้อแทน (figseq.js spaBank) · การ์ดยังอยู่ในคลังกลาง แค่ไม่นำมาออก */
-const bankItems=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!(c.figs||[]).some(id=>DEADFIG.has(id))&&!fakeFigQ(c.q)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>cardTopic(c)!=='มิติสัมพันธ์'&&!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q)&&!ansInStem(c.q)&&!emptyQ(c.q,c.figs))};
+/* bankItems กรองบัตรทั้งคลัง (~60ms) และถูกเรียกซ้ำทีละวิชา (หน้าสอบจริงเรียก ~30 ครั้งต่อการกดหมวด): จำผลไว้ชั่วครู่
+   ล้างเองเมื่อจำนวนบัตร/เอกสาร/ข้อที่ซ่อนเปลี่ยน หรือเกิน 1.5 วินาที (แก้เนื้อข้อที่จำนวนไม่เปลี่ยนก็เห็นผลแทบทันที) */
+let BANK_MEMO=null;
+const bankItems=()=>{const k=[CARDS.length,DOCS.length,Object.keys(QHIDE).length,HIDE.size,DEADFIG.size,BUILTIN_CARDS.length].join(','),now=Date.now();
+  if(BANK_MEMO&&BANK_MEMO.k===k&&now-BANK_MEMO.t<1500)return BANK_MEMO.v;
+  const v=bankItems0();BANK_MEMO={k,t:now,v};return v};
+/* ข้อในคลังที่ยังไม่เคยตอบถูก: จำไว้คู่กับ bankItems (ล้างเมื่อคลังเปลี่ยนหรือบันทึกการตอบเปลี่ยน) */
+let BANK_LIVE=null;
+const bankLive=()=>{const all=bankItems(),k=Object.keys(QLOG).length+'|'+(typeof QLOG_VER!=='undefined'?QLOG_VER:0);
+  if(BANK_LIVE&&BANK_LIVE.src===all&&BANK_LIVE.k===k&&Date.now()-BANK_LIVE.t<1500)return BANK_LIVE.v;
+  const v=all.filter(c=>!qMastered(c.q));BANK_LIVE={src:all,k,t:Date.now(),v};return v};
+const bankItems0=()=>{const docs=new Map(DOCS.map(d=>[d.id,d]));const base=CARDS.filter(c=>c.type==='q'&&!c.broken&&!placeholderQ(c.q)&&!lostChoices(c)&&!(noPassage(c.q)&&!(c.figs||[]).length)&&!QHIDE[c.id]&&!(typeof qcBad==='function'&&qcBad(c))&&!figMissing(c)&&!(c.figs||[]).some(id=>DEADFIG.has(id))&&!fakeFigQ(c.q)&&!HIDE.has(c.docId)&&docMine(docs.get(c.docId))&&c.q&&c.q.answer>=0&&c.q.answer<(c.q.choices||[]).length&&!(c.byLocal&&c.ansSrc!=='doc'));   /* เฉลยที่ AI ในเครื่องเดา รอ AI คลาวด์ตรวจก่อนจึงใช้ */return [...base,...BUILTIN_CARDS.filter(c=>!HIDE.has(c.docId)&&docMine(docs.get(c.docId)))].filter(c=>cardTopic(c)!=='มิติสัมพันธ์'&&!dupChoices(c)&&!spotBad(c.q)&&!badAnaQ(c.q)&&!ansInStem(c.q)&&!emptyQ(c.q,c.figs))};
 /* ตัวเลือกเหลือแค่ตัวอักษร (ก ข ค ง) แต่ไม่มีรูปและโจทย์ไม่ได้บอกค่าของแต่ละตัวเลือก = ค่าตัวเลือกหายตอนย่อยไฟล์ ตอบไม่ได้ */
 const lostChoices=c=>{const q=c&&c.q;if(!q||!Array.isArray(q.choices)||q.choices.length<3)return false;
   if(!q.choices.every(x=>/^\s*[ก-ฮ]\s*\.?\s*$/.test(String(x))))return false;   /* ตัวเลขหลักเดียว (2 4 6 8) เป็นคำตอบจริงได้ ไม่นับ */
@@ -416,7 +427,7 @@ function thaiPart(q){
 }
 function bankFor(s,all){if(s.mixOf)return s.mixOf.flatMap(id=>{const k=subjById(id);return k?bankFor(k,all):[]});
   if(s.child==='thai'){const t=SUBJ.find(x=>x.id==='thai');return t?bankFor(t,all).filter(c=>thaiPart(c.q)===s.thaiPart):[]}
-  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=bankItems().filter(c=>all||QLOG_OFF||!qMastered(c.q));if(s.doc){const ids=subjDocIds(s),g=(s.group||s.cat)==='gen';return b.filter(c=>(ids.has(c.docId)&&!(c.subjFixed&&c.topic!==s.name)&&!(g&&specRoute(c)))||inSubj(c,s.name))}return isAllSub(s.id)?b.filter(c=>jobTopics(s.group).some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
+  if(s.child==='eng'){const e=SUBJ.find(x=>x.id==='eng')||{id:'eng',name:'ภาษาอังกฤษ'};return bankFor(e,all).filter(c=>engPart(c.q)===s.engPart)}const b=all||QLOG_OFF?bankItems():bankLive();if(s.doc){const ids=subjDocIds(s),g=(s.group||s.cat)==='gen';return b.filter(c=>(ids.has(c.docId)&&!(c.subjFixed&&c.topic!==s.name)&&!(g&&specRoute(c)))||inSubj(c,s.name))}return isAllSub(s.id)?b.filter(c=>jobTopics(s.group).some(n=>inSubj(c,n))):b.filter(c=>inSubj(c,s.name))}
 /* คลังที่แบ่งระดับไว้ (นับอายุ นับขาสัตว์ บวกเลข): หยิบเฉพาะข้อระดับเดียวกับที่ตัวสร้างโจทย์ใช้ ข้อที่ไม่มีระดับใช้ได้ทุกระดับ */
 const atLevel=(pool,level)=>{if(!level)return pool;const t=new Set(tierMix(level,99).map(x=>x.t));return pool.filter(c=>!c.level||t.has(c.level))};
 /* ---------- ภาษาอังกฤษ 4 ส่วน (แบบข้อสอบ ธ.ก.ส./ก.พ.): Conversation · Structure/Grammar · Vocabulary · Reading ----------

@@ -23,6 +23,8 @@ async function cloudInit(){
   try{
     const f=await fb();
     f.au.onAuthStateChanged(f.auth,async u=>{
+      /* สลับบัญชี (หรือออกจากระบบ) ในเบราว์เซอร์เดียวกัน: ใช้ข้อมูลในเครื่องชุดของบัญชีนั้น */
+      if(acctSwitch(u?u.uid:'')){location.reload();return}
       if(!u){ME=null;if(typeof syncStop==='function')syncStop();renderAcct();refreshCloudViews();if(VIEW==='rank')renderRank();return}
       ME={uid:u.uid,name:u.displayName||(u.email||'').split('@')[0]||'ผู้ใช้',email:u.email||'',role:'user'};
       try{const s=await f.fs.getDoc(fsDoc('users',u.uid));
@@ -45,7 +47,7 @@ function renderAcct(){
   if(ME){
     el.innerHTML=`<div class="acard"><div class="av" aria-hidden="true">${esc((ME.name||'?').trim().slice(0,1).toUpperCase())}</div><div class="ainfo"><button class="aname" id="rename" title="แตะเพื่อเปลี่ยนชื่อที่แสดงในอันดับ">${esc(ME.name)}</button>
       <span class="src">ระดับ ${lv} · ${nf(pts)} คะแนน (อีก ${levelInfo(pts).left} ขึ้นระดับ ${lv+1})${ME.role!=='user'?` · <b>${ME.role==='admin'?'แอดมิน':'ผู้ตรวจ'}</b>`:''}</span></div></div><button class="logout" id="logout">ออกจากระบบ</button>`;
-    document.getElementById('logout').onclick=async()=>{if(await modal('<p class="mt">ออกจากระบบ?</p><p class="src">คะแนนที่ทำต่อจากนี้จะเก็บในเครื่องก่อน แล้วขึ้นอันดับเมื่อเข้าสู่ระบบอีกครั้ง</p>',[{t:'ยกเลิก'},{t:'ออกจากระบบ',cls:'primary'}])!==1)return;
+    document.getElementById('logout').onclick=async()=>{if(await modal('<p class="mt">ออกจากระบบ?</p><p class="src">คะแนนและประวัติของบัญชีนี้ยังเก็บไว้ จะกลับมาเมื่อเข้าสู่ระบบบัญชีนี้อีกครั้ง · ที่ทำระหว่างไม่ได้เข้าสู่ระบบจะรวมเข้ากับบัญชีที่เข้าสู่ระบบครั้งถัดไป</p>',[{t:'ยกเลิก'},{t:'ออกจากระบบ',cls:'primary'}])!==1)return;
       await FB.au.signOut(FB.auth);if(VIEW==='review')setView('kb')};
     document.getElementById('rename').onclick=renameMe;
   }else{

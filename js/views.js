@@ -29,7 +29,8 @@ async function flushPoints(){
 }
 async function loadMyPoints(){
   if(!ME)return;try{const f=await fb(),s=await f.fs.getDoc(fsDoc('rank2','all','u',ME.uid));
-    if(s.exists()){const cp=s.data().pass||0;if(cp+(P.unsyncedPass||0)>(P.pass||0)){P.pass=cp+(P.unsyncedPass||0);save()}}renderAcct();if(VIEW==='home')renderHome()}catch(e){}
+    /* คะแนนของบัญชีอยู่บนเซิร์ฟเวอร์ = ค่าจริง (บวกที่ยังไม่ได้ส่ง) ไม่ใช้ค่าในเครื่องที่อาจเป็นของบัญชีอื่น */
+    {const np=(s.exists()?s.data().pass||0:0)+(P.unsyncedPass||0);if(np!==(P.pass||0)){P.pass=np;save()}}renderAcct();if(VIEW==='home')renderHome()}catch(e){}
 }
 var RK={tab:'week'};
 async function renderRank(){

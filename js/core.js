@@ -154,6 +154,26 @@ const onAppReady=fn=>document.readyState==='loading'?document.addEventListener('
 try{const s=JSON.parse(localStorage.getItem('exam-drill-v1')||'null');if(s)P={...P,...s}}catch(e){}
 if(P.subject&&!String(P.subject).startsWith('doc_')&&!SUBJ.some(s=>s.id===P.subject))P.subject=SUBJ[0].id;
 const save=()=>{try{localStorage.setItem('exam-drill-v1',JSON.stringify(P))}catch(e){}};
+/* ข้อมูลส่วนตัวในเครื่องแยกตามบัญชี: คะแนน/ระดับ (exam-drill-v1) ประวัติสอบ บันทึกข้อที่ตอบ ข้อสอบจริงที่ทำค้าง ชุดฝึกที่ทำค้าง
+   คีย์หลักเป็นของบัญชีเจ้าของปัจจุบัน (exam-owner = uid, '' = ไม่ได้เข้าสู่ระบบ) · บัญชีอื่นเก็บไว้ที่ คีย์@uid
+   เปลี่ยนบัญชี → เก็บของเดิม ดึงของบัญชีใหม่ แล้วโหลดหน้าใหม่ 1 ครั้ง · ของที่ทำตอนไม่ได้เข้าสู่ระบบ ยกให้บัญชีแรกที่เข้าสู่ระบบ */
+const ACCT_KEYS=['exam-drill-v1','exam-history-v1','exam-qlog','exam-mock-v1','exam-run'],OWNER_KEY='exam-owner';
+function acctSwitch(uid){
+  try{const ls=localStorage,cur=ls.getItem(OWNER_KEY),J=k=>{try{return JSON.parse(ls.getItem(k)||'null')}catch(e){return null}};
+    if(cur===null){if(uid)ls.setItem(OWNER_KEY,uid);return false}   /* ก่อนมีการแยก: ข้อมูลเดิมเป็นของบัญชีแรกที่เข้าสู่ระบบ */
+    if(cur===uid)return false;
+    const prev=J('exam-drill-v1')||{},guest=cur===''&&uid?{P:prev,h:J('exam-history-v1')||[],q:J('exam-qlog')||{}}:null;
+    for(const k of ACCT_KEYS){const v=ls.getItem(k);if(!guest){if(v==null)ls.removeItem(k+'@'+cur);else ls.setItem(k+'@'+cur,v)}
+      const t=ls.getItem(k+'@'+uid);if(t==null)ls.removeItem(k);else ls.setItem(k,t);ls.removeItem(k+'@'+uid)}
+    const pref={subject:prev.subject,count:prev.count,mode:prev.mode};
+    let np=J('exam-drill-v1');if(!np)np={...pref,pass:0,unsyncedPass:0,unsyncedRounds:0};
+    if(guest){const g=guest.P,u=g.unsyncedPass||0;
+      if(u>0){np.pass=(np.pass||0)+u;np.unsyncedPass=(np.unsyncedPass||0)+u;np.unsyncedRounds=(np.unsyncedRounds||0)+(g.unsyncedRounds||0)}
+      const h=(J('exam-history-v1')||[]).concat(Array.isArray(guest.h)?guest.h:[]);ls.setItem('exam-history-v1',JSON.stringify(h.slice(-300)));
+      const q=J('exam-qlog')||{};for(const [k,e] of Object.entries(guest.q))if(e&&(!q[k]||q[k].t<e.t))q[k]=e;ls.setItem('exam-qlog',JSON.stringify(q))}
+    ls.setItem('exam-drill-v1',JSON.stringify(np));ls.setItem(OWNER_KEY,uid);return true;
+  }catch(e){return false}
+}
 /* ระดับรวมของผู้สอบ (ใช้กับทุกวิชา): ทำชุดข้อสอบผ่าน (ได้ 60% ขึ้นไป) = 1 คะแนน
    ระดับ 1 ที่ 5 คะแนน · ระดับถัดไปต้องเก็บเพิ่ม 1.5 เท่าของช่วงก่อนหน้า: 5 → 5+7.5=12.5 → 12.5+11.25=23.75 → 40.625 …
    คะแนนเป็นจำนวนเต็ม จึงต้องได้เกินเกณฑ์ (ระดับ 2 = 13 คะแนน, ระดับ 3 = 24, ระดับ 4 = 41) · เริ่มที่ระดับ 1 ตั้งแต่ 0 คะแนน */

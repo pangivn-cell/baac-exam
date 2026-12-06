@@ -775,9 +775,14 @@ function openKeyPage(){setView('aiset');setTimeout(()=>{const k=document.querySe
   if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('pflash');setTimeout(()=>c.classList.remove('pflash'),2600)}if(k)k.focus({preventScroll:true})},80)}
 /* ปุ่ม เพิ่ม API Key: ยังไม่ได้เข้าสู่ระบบ → เข้าสู่ระบบก่อน (key ผูกกับบัญชี) แล้ว afterLoginGo พาไปต่อ · จำไว้ใน sessionStorage เพราะเปลี่ยนบัญชีแล้วหน้าเว็บโหลดใหม่ */
 const AFTER_LOGIN='exam-after-login';
+/* หน้าที่เปิดอยู่ก่อนไปใส่ key: ใส่ key สำเร็จแล้วพากลับมาที่เดิม */
+let KEY_RETURN=null;
+function keyReturnGo(){const b=KEY_RETURN;KEY_RETURN=null;if(!b||VIEW!=='aiset'||!activeAI())return;
+  setTimeout(()=>{if(VIEW!=='aiset')return;toast(`กลับไปหน้าเดิม · ใช้ ${AINAME[activeAI()]} สร้างโจทย์`);if(b.s)P.subject=b.s;setView(b.v||'practice');if(b.v==='practice'&&typeof R!=='undefined'&&R&&(R.status==='needai'||R.status==='idle'))start(true)},1500)}
 async function needKeyFlow(){
-  if(ME){openKeyPage();return}
-  try{sessionStorage.setItem(AFTER_LOGIN,JSON.stringify({to:'aiset',at:Date.now()}))}catch(e){}
+  const back={v:VIEW,s:P.subject};
+  if(ME){KEY_RETURN=back;openKeyPage();return}
+  try{sessionStorage.setItem(AFTER_LOGIN,JSON.stringify({to:'aiset',at:Date.now(),back}))}catch(e){}
   const ok=await loginDialog();
   if(!ok&&!ME)try{sessionStorage.removeItem(AFTER_LOGIN)}catch(e){}
 }
@@ -785,8 +790,8 @@ async function needKeyFlow(){
 function afterLoginGo(){
   let x=null;try{x=JSON.parse(sessionStorage.getItem(AFTER_LOGIN)||'null');sessionStorage.removeItem(AFTER_LOGIN)}catch(e){}
   if(!x||!ME||Date.now()-x.at>15*60000)return;
-  if(activeAI()){toast(`บัญชีนี้มี key ${AINAME[activeAI()]} อยู่แล้ว กำลังสร้างโจทย์ให้`);setView('practice');if(typeof R!=='undefined'&&R&&(R.status==='needai'||R.status==='idle'))start(true)}
-  else{toast('เข้าสู่ระบบแล้ว ใส่ key ของ Gemini แล้วกด 💾 บันทึก');openKeyPage()}
+  if(activeAI()){toast(`บัญชีนี้มี key ${AINAME[activeAI()]} อยู่แล้ว กำลังสร้างโจทย์ให้`);if(x.back&&x.back.s)P.subject=x.back.s;setView('practice');if(typeof R!=='undefined'&&R&&(R.status==='needai'||R.status==='idle'))start(true)}
+  else{KEY_RETURN=x.back||{v:'practice'};toast('เข้าสู่ระบบแล้ว วาง key ของ Gemini ระบบจะทดสอบและบันทึกให้เอง');openKeyPage()}
 }
 function renderAISetView(){
   if(VIEW!=='aiset')return;

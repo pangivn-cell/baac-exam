@@ -6,13 +6,13 @@ const inViewer=!!window.claude;
    ทั้ง 4 เจ้าอนุญาตให้เว็บเรียกตรงได้ (CORS) · ไม่ส่ง response_format (looseJSON แกะ JSON ให้) · ไม่ใช้อ่านรูป */
 const OAI_PROVS={
   typhoon:{name:'Typhoon',url:'https://api.opentyphoon.ai/v1',model:'typhoon-v2.5-30b-a3b-instruct',models:['typhoon-v2.5-30b-a3b-instruct'],keyUrl:'https://playground.opentyphoon.ai/settings/api-key',ph:'วาง Typhoon API key',
-    note:'โมเดลภาษาไทยของ SCB 10X ฟรี (งานวิจัย) ไม่ต้องใช้บัตร · จำกัด 200 ครั้ง/นาที · เก่งภาษาไทยที่สุดในกลุ่มที่ฟรี · ข้อมูลที่ส่งไปอาจถูกใช้พัฒนาโมเดล',howto:['กดลิงก์ <a href="https://playground.opentyphoon.ai/settings/api-key" target="_blank" rel="noopener">playground.opentyphoon.ai/settings/api-key</a> แล้วสมัครหรือเข้าสู่ระบบ (ใช้บัญชี Google ได้)','ยอมรับข้อตกลงการใช้งานในครั้งแรก','ไปที่เมนู <b>API Key</b> แล้วกดสร้าง key','คัดลอก key มาวางในช่อง Typhoon API key','กด บันทึก แล้วกด ทดสอบ'],tip:'ฟรีเพราะเป็นบริการเพื่องานวิจัยของ SCB 10X ข้อมูลที่ส่งไปอาจถูกใช้พัฒนาโมเดล ถ้าต้องการใช้งานปริมาณมากต้องติดต่อ Typhoon'},
+    note:'โมเดลภาษาไทยของ SCB 10X ฟรี (งานวิจัย) ไม่ต้องใช้บัตร · จำกัด 200 ครั้ง/นาที · เก่งภาษาไทยที่สุดในกลุ่มที่ฟรี · ข้อมูลที่ส่งไปอาจถูกใช้พัฒนาโมเดล',howto:['กดลิงก์ <a href="https://playground.opentyphoon.ai/settings/api-key" target="_blank" rel="noopener">playground.opentyphoon.ai/settings/api-key</a> แล้วสมัครหรือเข้าสู่ระบบ (ใช้บัญชี Google ได้)','ยอมรับข้อตกลงการใช้งานในครั้งแรก','ไปที่เมนู <b>API Key</b> แล้วกดสร้าง key','คัดลอก key มาวางในช่อง Typhoon API key','วาง key แล้วระบบทดสอบและบันทึกให้เอง'],tip:'ฟรีเพราะเป็นบริการเพื่องานวิจัยของ SCB 10X ข้อมูลที่ส่งไปอาจถูกใช้พัฒนาโมเดล ถ้าต้องการใช้งานปริมาณมากต้องติดต่อ Typhoon'},
   groq:{name:'Groq',url:'https://api.groq.com/openai/v1',model:'openai/gpt-oss-120b',models:['openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.3-70b-versatile','qwen/qwen3-32b'],keyUrl:'https://console.groq.com/keys',ph:'gsk_...',
-    note:'ฟรีไม่ต้องใช้บัตร · ประมาณ 30 ครั้ง/นาที และ 1,000 ครั้ง/วัน (แล้วแต่โมเดล) · ตอบเร็วมาก',howto:['กดลิงก์ <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> แล้วเข้าสู่ระบบ (ใช้บัญชี Google, GitHub หรืออีเมล)','กดปุ่ม <b>Create API Key</b> ตั้งชื่อ เช่น ซ้อมสอบ แล้วกดสร้าง','คัดลอก key (ขึ้นต้นด้วย gsk_) ทันที เพราะระบบให้ดูได้ครั้งเดียว แล้ววางในช่อง Groq API key','กด บันทึก แล้วกด ทดสอบ'],tip:'แบบฟรีไม่ต้องผูกบัตร เพดานนับรายนาทีและรายวันแยกตามโมเดล ดูเพดานจริงได้ที่หน้า Settings → Limits ใน console'},
+    note:'ฟรีไม่ต้องใช้บัตร · ประมาณ 30 ครั้ง/นาที และ 1,000 ครั้ง/วัน (แล้วแต่โมเดล) · ตอบเร็วมาก',howto:['กดลิงก์ <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> แล้วเข้าสู่ระบบ (ใช้บัญชี Google, GitHub หรืออีเมล)','กดปุ่ม <b>Create API Key</b> ตั้งชื่อ เช่น ซ้อมสอบ แล้วกดสร้าง','คัดลอก key (ขึ้นต้นด้วย gsk_) ทันที เพราะระบบให้ดูได้ครั้งเดียว แล้ววางในช่อง Groq API key','วาง key แล้วระบบทดสอบและบันทึกให้เอง'],tip:'แบบฟรีไม่ต้องผูกบัตร เพดานนับรายนาทีและรายวันแยกตามโมเดล ดูเพดานจริงได้ที่หน้า Settings → Limits ใน console'},
   openrouter:{name:'OpenRouter',url:'https://openrouter.ai/api/v1',model:'google/gemma-4-31b-it:free',models:['google/gemma-4-31b-it:free','openrouter/free','nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-26b-a4b-it:free'],keyUrl:'https://openrouter.ai/workspaces/default/keys',ph:'sk-or-...',
-    note:'ใช้ฟรีเฉพาะโมเดลที่ลงท้าย :free · 50 ครั้ง/วัน (ถ้าเคยเติมเงินครบ $10 ได้ 1,000 ครั้ง/วัน) · openrouter/free = เลือกโมเดลฟรีให้เอง',howto:['กดลิงก์ <a href="https://openrouter.ai/workspaces/default/keys" target="_blank" rel="noopener">openrouter.ai/workspaces/default/keys</a> แล้วเข้าสู่ระบบ (ใช้บัญชี Google หรือ GitHub)','กด <b>New key</b> ตั้งชื่อ (เช่น Exam) ช่อง Expiration และ Credit limit ปล่อยตามเดิมได้ แล้วกด <b>Create</b> (คำเตือนสีเหลืองเรื่องวงเงินไม่มีผล ถ้าไม่ได้เติมเงินไว้ เพราะยอดเงินเป็น 0)','คัดลอก key (ขึ้นต้นด้วย sk-or-) มาวางในช่อง OpenRouter API key','ช่องโมเดลต้องเป็นโมเดลที่ลงท้ายด้วย <b>:free</b> หรือ <b>openrouter/free</b> เท่านั้น โมเดลอื่นคิดเงิน','กด บันทึก แล้วกด ทดสอบ'],tip:'ถ้าทดสอบแล้วขึ้นว่าไม่พบโมเดลที่ตรงกับนโยบายข้อมูล (No endpoints found matching your data policy) ให้ไปที่ หน้าตั้งค่าความเป็นส่วนตัวของ OpenRouter (หน้าเว็บเปลี่ยนบ่อย ลองดูที่ ← Account ด้านซ้ายบน หรือเมนู Guardrails) แล้วเปิดสวิตช์ที่อนุญาตให้ใช้โมเดลฟรีที่อาจนำข้อมูลไปฝึกโมเดล · ถ้าไม่ขึ้นข้อความนี้ ไม่ต้องตั้งอะไร · แบบฟรีได้ 50 ครั้ง/วัน ถ้าเคยเติมเงินครบ $10 เพิ่มเป็น 1,000 ครั้ง/วัน'},
+    note:'ใช้ฟรีเฉพาะโมเดลที่ลงท้าย :free · 50 ครั้ง/วัน (ถ้าเคยเติมเงินครบ $10 ได้ 1,000 ครั้ง/วัน) · openrouter/free = เลือกโมเดลฟรีให้เอง',howto:['กดลิงก์ <a href="https://openrouter.ai/workspaces/default/keys" target="_blank" rel="noopener">openrouter.ai/workspaces/default/keys</a> แล้วเข้าสู่ระบบ (ใช้บัญชี Google หรือ GitHub)','กด <b>New key</b> ตั้งชื่อ (เช่น Exam) ช่อง Expiration และ Credit limit ปล่อยตามเดิมได้ แล้วกด <b>Create</b> (คำเตือนสีเหลืองเรื่องวงเงินไม่มีผล ถ้าไม่ได้เติมเงินไว้ เพราะยอดเงินเป็น 0)','คัดลอก key (ขึ้นต้นด้วย sk-or-) มาวางในช่อง OpenRouter API key','ช่องโมเดลต้องเป็นโมเดลที่ลงท้ายด้วย <b>:free</b> หรือ <b>openrouter/free</b> เท่านั้น โมเดลอื่นคิดเงิน','วาง key แล้วระบบทดสอบและบันทึกให้เอง'],tip:'ถ้าทดสอบแล้วขึ้นว่าไม่พบโมเดลที่ตรงกับนโยบายข้อมูล (No endpoints found matching your data policy) ให้ไปที่ หน้าตั้งค่าความเป็นส่วนตัวของ OpenRouter (หน้าเว็บเปลี่ยนบ่อย ลองดูที่ ← Account ด้านซ้ายบน หรือเมนู Guardrails) แล้วเปิดสวิตช์ที่อนุญาตให้ใช้โมเดลฟรีที่อาจนำข้อมูลไปฝึกโมเดล · ถ้าไม่ขึ้นข้อความนี้ ไม่ต้องตั้งอะไร · แบบฟรีได้ 50 ครั้ง/วัน ถ้าเคยเติมเงินครบ $10 เพิ่มเป็น 1,000 ครั้ง/วัน'},
   mistral:{name:'Mistral',paid:true,url:'https://api.mistral.ai/v1',model:'mistral-medium-latest',models:['mistral-medium-latest','mistral-large-latest','mistral-small-latest'],keyUrl:'https://console.mistral.ai/api-keys',ph:'วาง Mistral API key',
-    note:'ต้องอัปเกรดเป็นแพ็กเกจเสียเงินก่อน (แพ็กเกจฟรีสร้าง key ได้แต่ใช้ API ไม่ได้)',howto:['กดลิงก์ <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console.mistral.ai</a> แล้วสมัครหรือเข้าสู่ระบบ','กด <b>Upgrade</b> เลือกแพ็กเกจเสียเงินและผูกบัตร (แพ็กเกจ Free ใช้ API ไม่ได้)','ไปที่ <b>API Keys</b> กด <b>New key</b> ตั้งชื่อ แล้วกดสร้าง','คัดลอก key ทันที เพราะระบบให้ดูได้ครั้งเดียว แล้ววางในช่อง Mistral API key','กด บันทึก แล้วกด ทดสอบ'],tip:'คิดเงินตามการใช้งาน ถ้าต้องการแบบฟรี ใช้ Typhoon, Groq หรือ OpenRouter แทน'}};
+    note:'ต้องอัปเกรดเป็นแพ็กเกจเสียเงินก่อน (แพ็กเกจฟรีสร้าง key ได้แต่ใช้ API ไม่ได้)',howto:['กดลิงก์ <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console.mistral.ai</a> แล้วสมัครหรือเข้าสู่ระบบ','กด <b>Upgrade</b> เลือกแพ็กเกจเสียเงินและผูกบัตร (แพ็กเกจ Free ใช้ API ไม่ได้)','ไปที่ <b>API Keys</b> กด <b>New key</b> ตั้งชื่อ แล้วกดสร้าง','คัดลอก key ทันที เพราะระบบให้ดูได้ครั้งเดียว แล้ววางในช่อง Mistral API key','วาง key แล้วระบบทดสอบและบันทึกให้เอง'],tip:'คิดเงินตามการใช้งาน ถ้าต้องการแบบฟรี ใช้ Typhoon, Groq หรือ OpenRouter แทน'}};
 let AIP={provider:'auto',gemini:{key:'',model:'gemini-flash-latest'},openai:{key:'',model:'gpt-5-mini'},anthropic:{key:'',model:'claude-opus-5-5'},meta:{key:'',model:'muse-spark-1.3'},
   /* custom = ผู้ให้บริการแบบ OpenAI-compatible ที่ใส่ URL เอง (OpenRouter, DeepSeek, Typhoon, Groq, Ollama/LM Studio ในเครื่อง) key ว่างได้ */
   custom:{key:'',model:'',url:'',vision:false},
@@ -66,7 +66,7 @@ function aipApply(m){if(aipSig(m)===aipSig(AIP))return false;const before=KEY_PR
   if(n>before)toast(`ได้ key เพิ่ม ${n-before} ตัวจากเครื่องอื่นในบัญชีนี้`);return true}
 async function aipFromRemote(s,first){
   const localAt=+(localStorage.getItem(AIP_AT)||0),hasLocal=KEY_PROVS.some(provReady);
-  if(!s.exists()){if(hasLocal)await pushAIP();else aiSyncMsg(`บัญชี ${ME.email||ME.name} ยังไม่มีตั้งค่า AI ที่บันทึกไว้ ใส่ key แล้วกด บันทึก ในเครื่องที่มี key`,true);return}
+  if(!s.exists()){if(hasLocal)await pushAIP();else aiSyncMsg(`บัญชี ${ME.email||ME.name} ยังไม่มีตั้งค่า AI ที่บันทึกไว้ วาง key ในเครื่องที่มี key ระบบจะทดสอบและบันทึกเข้าบัญชีให้เอง`,true);return}
   const d=s.data(),r=aipParse(d);KT=ktMerge(KT,d.kt);saveKT();
   const m=(+d.at>localAt||!hasLocal)?aipMerge(r,AIP,KT):aipMerge(AIP,r,KT);
   const got=aipApply(m);try{localStorage.setItem(AIP_AT,String(Math.max(localAt,+d.at||0)))}catch(e){}
@@ -443,7 +443,7 @@ function keyRow(p,k,i,ph){
   return `<div class="keyrow"><span class="keyn">${i+1}</span><input class="tx" type="password" autocomplete="off" value="${esc(k)}" placeholder="${esc(ph||'')}" aria-label="${esc(AINAME[p])} key ${i+1}">
     ${down?`<span class="keyst bad" title="ระบบข้าม key นี้ชั่วคราว">${esc(KEY_LBL[why]||'พักอยู่')}</span>`:cur?'<span class="keyst ok">ใช้อยู่</span>':''}<button type="button" class="ghost keydel" data-delkey aria-label="ลบ key ${i+1}">✕</button></div>`;
 }
-const keyList=(p,ph)=>{const ks=keysOf(p);return `<div class="keys" data-keys="${p}" data-ph="${esc(ph)}">${(ks.length?ks:['']).map((k,i)=>keyRow(p,k,i,ph)).join('')}</div><div class="keybtns"><button type="button" class="ghost keyadd" data-addkey="${p}">+ เพิ่ม key</button><button type="button" class="ghost keyadd" data-savekey>💾 บันทึก</button><button type="button" class="ghost keyadd" data-testkey="${p}">🧪 ทดสอบ</button></div><p class="hint keystat" data-keystat="${p}"></p>`};
+const keyList=(p,ph)=>{const ks=keysOf(p);return `<div class="keys" data-keys="${p}" data-ph="${esc(ph)}">${(ks.length?ks:['']).map((k,i)=>keyRow(p,k,i,ph)).join('')}</div><div class="keybtns"><button type="button" class="ghost keyadd" data-addkey="${p}">+ เพิ่ม key</button><button type="button" class="ghost keyadd" data-testkey="${p}">🧪 ทดสอบ</button></div><p class="hint keystat" data-keystat="${p}"></p>`};
 /* การ์ดผู้ให้บริการ: หัวการ์ด (ชื่อ ป้ายฟรี/เสียเงิน ลิงก์สร้าง key) → คำอธิบาย → ช่อง key (ซ้าย) กับโมเดล (ขวา) */
 function pcard(p,name,badge,keyUrl,ph,note,modelHTML){
   const mid=(modelHTML.match(/id="([^"]+)"/)||[])[1]||'';
@@ -476,11 +476,11 @@ function renderAISet(){
    <div class="field"><label for="hmodel">โมเดล</label><input class="tx" id="hmodel" type="text" autocomplete="off" list="hmodels"><datalist id="hmodels">${LOCALAI.models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></div>
    <label class="rad"><input type="checkbox" id="hvis"><span>ให้ AI ในเครื่องอ่านรูปด้วย (ไม่แนะนำ: ถอดภาษาไทยจากภาพยังผิดบ่อย ปล่อยว่างไว้ หน้าที่ต้องอ่านภาพจะใช้ AI ตัวหลักแทน)</span></label>
    <p class="hint ${localUp()?'ok':LLMHOST.on?'err':''}" id="hstat">${hostStatusText()}</p>
-   <div class="keybtns"><button type="button" class="ghost keyadd" data-savekey>💾 บันทึก</button><button type="button" class="ghost keyadd" data-testlocal>🧪 ทดสอบ</button></div></details>
+   <div class="keybtns"><button type="button" class="ghost keyadd" data-testlocal>🧪 ทดสอบ</button></div></details>
    <div class="field"><label for="pprov">AI สำหรับประมวลผลไฟล์ (ประหยัดเครดิต)</label><select id="pprov"><option value="same">ผู้ให้บริการเดียวกับด้านบน</option><option value="gemini">Gemini (ฟรีแบบจำกัด/วัน)</option><option value="openai">OpenAI (เสียเงิน)</option><option value="anthropic">Claude API (เสียเงิน)</option><option value="meta">Meta (เสียเงิน)</option>${Object.entries(OAI_PROVS).map(([p,o])=>`<option value="${p}">${o.name} (${o.paid?'เสียเงิน':'ฟรี'})</option>`).join('')}<option value="custom">ผู้ให้บริการอื่น</option></select></div>
    <div class="field"><label for="pmodel">โมเดลสำหรับประมวลผลไฟล์ (เว้นว่าง = โมเดลเดิมของผู้ให้บริการนั้น)</label><input class="tx" id="pmodel" type="text" autocomplete="off" list="pmodels" placeholder="เช่น gemini-flash-lite-latest"><datalist id="pmodels"><option value="gemini-flash-lite-latest"><option value="gpt-5-nano"><option value="gpt-5-mini"><option value="claude-haiku-5-5"><option value="muse-spark-1.3-contributor"></datalist></div>
    <p class="hint">งานอ่านไฟล์ ย่อยบัตรความรู้ และดึงข้อสอบจากไฟล์ ใช้ AI มากที่สุด ตั้งเป็นโมเดลราคาถูกตรงนี้ได้ ส่วนการออกข้อสอบและติวเตอร์ยังใช้ตัวด้านบน${(()=>{const r=aiRoute('proc');return r.p?` · ตอนนี้ประมวลผลไฟล์ด้วย ${AINAME[r.p]}${r.model?' · '+esc(r.model):''}`:''})()}</p>
-   <div class="keybtns"><button type="button" class="ghost keyadd" data-savekey>💾 บันทึก</button><button type="button" class="ghost keyadd" data-testproc>🧪 ทดสอบ</button></div><p class="hint keystat" data-keystat="proc"></p>
+   <div class="keybtns"><button type="button" class="ghost keyadd" data-testproc>🧪 ทดสอบ</button></div><p class="hint keystat" data-keystat="proc"></p>
    <p class="hint">ใส่ key ได้หลายอันไม่จำกัดต่อผู้ให้บริการ (กด + เพิ่ม key) เมื่อ key ไหนโควตาหรือเครดิตหมด ระบบสลับไปใช้ key ถัดไปเอง ครบทุก key แล้วจึงเปลี่ยนไปผู้ให้บริการอื่น</p>
    <p class="hint ${AISYNC.bad?'err':'ok'}" id="aisync">${esc(AISYNC.msg||((typeof ME!=='undefined'&&ME)?'':'เข้าสู่ระบบเพื่อเก็บ key ไว้กับบัญชี ใช้ได้ทุกเครื่อง'))}</p>
    <div class="btns"><button class="ghost" id="aisyncbtn">⇅ ซิงก์ตั้งค่า AI กับบัญชี</button></div>
@@ -489,25 +489,25 @@ function renderAISet(){
 <li>ครั้งแรกจะมีหน้าข้อตกลงการใช้งาน ให้กดยอมรับ</li>
 <li>กดปุ่ม <b>Create API key</b> (สร้างคีย์ API) ถ้าถามโปรเจกต์ ให้เลือกโปรเจกต์ที่มีหรือให้ระบบสร้างใหม่</li>
 <li>คัดลอก key ที่ได้ (ขึ้นต้นด้วย AIza) มาวางในช่อง Gemini API key</li>
-<li>กด บันทึก แล้วกด ทดสอบ</li>
+<li>วาง key แล้วระบบทดสอบและบันทึกให้เอง</li>
 </ol><p class="hint">แบบฟรีมีจำกัดจำนวนครั้งต่อวัน และ Google อาจนำข้อมูลที่ส่งไปใช้ปรับปรุงบริการ ถ้าไม่ต้องการให้เปิดการเรียกเก็บเงินในโปรเจกต์</p></details>
 <details class="howto"><summary>วิธีขอ OpenAI key (ต้องเติมเงิน)</summary><ol>
 <li>กดลิงก์ <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a> แล้วเข้าสู่ระบบ ใช้บัญชีเดียวกับ ChatGPT ได้ แต่ค่าใช้จ่ายแยกกัน แพ็กเกจ ChatGPT Plus ใช้กับ API ไม่ได้</li>
 <li>ไปที่ <b>Settings → Billing</b> เพิ่มบัตรและเติมเครดิตก่อน ไม่อย่างนั้น key จะใช้ไม่ได้</li>
 <li>กลับมาหน้า API keys กด <b>Create new secret key</b> ตั้งชื่อ เช่น ซ้อมสอบ แล้วกดสร้าง</li>
 <li>คัดลอก key (ขึ้นต้นด้วย sk-) ทันที เพราะระบบจะให้ดูได้ครั้งเดียว แล้ววางในช่อง OpenAI API key</li>
-<li>กด บันทึก แล้วกด ทดสอบ</li>
+<li>วาง key แล้วระบบทดสอบและบันทึกให้เอง</li>
 </ol></details>
 <details class="howto"><summary>วิธีขอ Claude API key (ต้องเติมเงิน)</summary><ol>
 <li>กดลิงก์ <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> แล้วเข้าสู่ระบบ แพ็กเกจ Claude Pro/Max ใช้กับ API ไม่ได้ ค่าใช้จ่ายแยกกัน</li>
 <li>ไปที่ <b>Billing</b> เพิ่มบัตรและเติมเครดิตก่อน</li>
 <li>กลับมาหน้า <b>API keys</b> กด <b>Create key</b> แล้วคัดลอก key (ขึ้นต้นด้วย sk-ant-) มาวางในช่อง Claude API key</li>
-<li>กด บันทึก แล้วกด ทดสอบ</li>
+<li>วาง key แล้วระบบทดสอบและบันทึกให้เอง</li>
 </ol><p class="hint">โมเดลเริ่มต้นคือ claude-opus-5-5 (เก่งที่สุดในกลุ่มนี้) ถ้าต้องการประหยัด เปลี่ยนเป็น claude-sonnet-5-5 หรือ claude-haiku-5-5 ได้ในช่องโมเดล · อ่านรูปในเอกสารได้ แต่ไม่มีดัชนีค้นหาตามความหมาย (ใช้การค้นด้วยคำแทน)</p></details>
 <details class="howto"><summary>วิธีขอ Meta API key (ต้องเติมเงิน)</summary><ol>
 <li>กดลิงก์ <a href="https://dev.meta.ai/" target="_blank" rel="noopener">dev.meta.ai</a> แล้วเข้าสู่ระบบ</li>
 <li>สร้าง API key ของ Model API และตั้งค่าการชำระเงินตามที่หน้าเว็บแจ้ง</li>
-<li>คัดลอก key มาวางในช่อง Meta API key แล้วกด บันทึก และ ทดสอบ</li>
+<li>คัดลอก key มาวางในช่อง Meta API key ระบบทดสอบและบันทึกให้เอง</li>
 </ol><p class="hint">Meta ปิด Llama API เดิมไปแล้ว (ก.ค. 2569) ตอนนี้ใช้ Meta Model API กับโมเดล Muse Spark · โมเดล -contributor ราคาถูกกว่า · อ่านรูปในเอกสารได้ แต่ไม่มีดัชนีค้นหาตามความหมาย</p></details>
 ${Object.values(OAI_PROVS).map(o=>`<details class="howto"><summary>วิธีขอ ${o.name} key (${o.paid?'ต้องเติมเงิน':'ฟรี ไม่ต้องใช้บัตร'})</summary><ol>${o.howto.map(s=>`<li>${s}</li>`).join('')}</ol>${o.tip?`<p class="hint">${o.tip}</p>`:''}</details>`).join('')}
 <p class="hint">มีหลาย key ระบบสลับใช้ทีละ key ทุกคำขอ key ไหนโควตาหมดหรือใช้ไม่ได้จะข้ามไปตัวถัดไปเอง · key เก็บในเบราว์เซอร์และในบัญชีที่ล็อกอิน (เห็นได้เฉพาะเจ้าของบัญชี) เพิ่มหรือลบในเครื่องไหน ทุกเครื่องของบัญชีนี้ได้ตามทันที · อย่าใช้ในเครื่องสาธารณะ และอย่าส่ง key ให้คนอื่น ค่าใช้จ่ายคิดกับบัญชีของ key นั้น</p>`;
@@ -518,7 +518,8 @@ ${Object.values(OAI_PROVS).map(o=>`<details class="howto"><summary>วิธี�
   $('hon').checked=!!LLMHOST.on;$('hurl').value=LLMHOST.url;$('hmodel').value=LLMHOST.model;$('hvis').checked=!!LLMHOST.vision;
   /* key ที่เครื่องอื่นเพิ่มเข้ามาหลังวาดหน้านี้ (ไม่มีในช่อง) ต้องไม่ถูกนับว่าผู้ใช้ลบ */
   const shown=Object.fromEntries(KEY_PROVS.map(p=>[p,keysOf(p)]));
-  const kv=p=>{const dom=[...document.querySelectorAll(`[data-keys="${p}"] input`)].map(x=>x.value.trim()).filter(Boolean);
+  /* ช่องที่ทดสอบแล้ว key ใช้ไม่ได้ (data-bad) ไม่นำไปบันทึก */
+  const kv=p=>{const dom=[...document.querySelectorAll(`[data-keys="${p}"] input`)].filter(x=>x.dataset.bad!==x.value.trim()).map(x=>x.value.trim()).filter(Boolean);
     const ks=[...new Set([...dom,...keysOf(p).filter(k=>!shown[p].includes(k))])];return{keys:ks,key:ks.includes(AIP[p]&&AIP[p].key)?AIP[p].key:ks[0]||''}};
   const read=()=>{AIP.provider=$('aiprov').value;AIP.gemini={...kv('gemini'),model:$('gmodel').value.trim()||'gemini-flash-latest'};AIP.openai={...kv('openai'),model:$('omodel').value.trim()||'gpt-5-mini'};AIP.anthropic={...kv('anthropic'),model:$('amodel').value.trim()||'claude-opus-5-5'};AIP.meta={...kv('meta'),model:$('mmodel').value.trim()||'muse-spark-1.3'};
     for(const [p,o] of Object.entries(OAI_PROVS))AIP[p]={...kv(p),model:$('m-'+p).value.trim()||o.model};
@@ -528,11 +529,36 @@ ${Object.values(OAI_PROVS).map(o=>`<details class="howto"><summary>วิธี�
   const pstat=(p,t,c)=>{const e=document.querySelector(`[data-keystat="${p}"]`);if(e){e.textContent=t;e.className='hint keystat '+(c||'')}};
   const doSave=()=>{read();saveAI();if(typeof hostTick==='function')hostTick().then(()=>{renderAISet();if(typeof renderKB==='function'&&VIEW==='kb')renderKB()});renderAISet();aiChanged();
     return activeAI()?`บันทึกแล้ว ใช้ ${AINAME[activeAI()]}`:'บันทึกแล้ว แต่ยังไม่มี key ที่ใช้ได้'};
-  body.querySelectorAll('[data-savekey]').forEach(b=>b.onclick=()=>toast(doSave()));
+  /* บันทึกอัตโนมัติ (ไม่มีปุ่มบันทึก): แก้ช่องไหนก็บันทึกทันที · วาง key → ทดสอบ key นั้นก่อน ใช้ได้จึงบันทึกเข้าบัญชี
+     ตัวฟังเหตุการณ์ติดตั้งครั้งเดียว แต่เรียกฟังก์ชันของการวาดหน้าล่าสุด (body._save/_autoKey) เพราะ read() อิงช่องที่วาดอยู่ตอนนี้ */
+  const autoKey=async inp=>{const box=inp.closest('[data-keys]');if(!box)return;const p=box.dataset.keys,k=inp.value.trim();
+    if(!k||inp.dataset.tested===k)return;inp.dataset.tested=k;
+    if(p==='custom'||keysOf(p).includes(k)){toast(doSave());return}
+    if(k.length<12){pstat(p,'key สั้นเกินไป ตรวจว่าคัดลอกมาครบ','err');return}
+    pstat(p,`กำลังทดสอบ key ${AINAME[p]}...`);const prev={...AIP[p]},t0=Date.now();let ok=false,code='',msg='';
+    AIP[p]={...AIP[p],key:k};
+    try{await keyCall1(p,'ตอบกลับคำว่า พร้อม เพียงคำเดียว',false);ok=true}catch(e){code=e&&e.code||'';msg=e&&e.message||''}
+    AIP[p]=prev;
+    if(!document.body.contains(inp))return;
+    /* key ของจริงแต่โควตา/เครดิตหมดชั่วคราว ยังบันทึกไว้ (ระบบข้ามไปใช้ตัวอื่นจนกว่าจะกลับมาใช้ได้) · key ผิดไม่บันทึก */
+    const real=ok||['quota','rate_limited','no_credit'].includes(code);
+    if(!real){inp.dataset.bad=k;pstat(p,`✗ ${KEY_LBL[code]||errCopy(code,'ทดสอบ')}${msg&&code!=='bad_key'?` (${errMsg(msg)})`:''} · ยังไม่ได้บันทึก key นี้ ตรวจแล้ววางใหม่`,'err');return}
+    if(!ok){KEY_DOWN[k]=Date.now()+(code==='rate_limited'?60e3:30*60e3);KEY_WHY[k]=code}
+    read();saveAI();renderAISet();aiChanged();
+    const where=typeof ME!=='undefined'&&ME?'เข้าบัญชีแล้ว':'ในเครื่องนี้แล้ว (เข้าสู่ระบบเพื่อเก็บไว้กับบัญชี)';
+    pstat(p,ok?`✓ key ใช้งานได้ (${LAST_MODEL||AIP[p].model}) ตอบใน ${((Date.now()-t0)/1000).toFixed(1)} วินาที · บันทึก${where}`:`บันทึก${where} แต่ตอนนี้${KEY_LBL[code]} ระบบจะใช้เมื่อกลับมาใช้ได้`,ok?'ok':'err');
+    toast(ok?`✓ ${AINAME[p]} key ใช้งานได้ บันทึกแล้ว`:`บันทึก ${AINAME[p]} key แล้ว (${KEY_LBL[code]})`);
+    if(ok&&typeof keyReturnGo==='function')keyReturnGo()};
+  body._save=doSave;body._autoKey=autoKey;
+  if(!body._as){body._as=1;
+    body.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('[data-keys]'))return;delete t.dataset.bad;clearTimeout(t._akT);t._akT=setTimeout(()=>body._autoKey(t),700)});
+    body.addEventListener('change',e=>{const t=e.target;if(!t.closest||t.id==='aiprov')return;
+      if(t.closest('[data-keys]')){clearTimeout(t._akT);body._autoKey(t);return}
+      if(t.matches('input,select,textarea'))toast(body._save())})}
   $('aiprov').onchange=()=>toast(doSave());
   $('aisyncbtn').onclick=async()=>{if(typeof ME==='undefined'||!ME){aiSyncMsg('เข้าสู่ระบบก่อน แล้วกดอีกครั้ง',true);return}aiSyncMsg('กำลังซิงก์...');await pullAIP()};
   body.querySelectorAll('[data-addkey]').forEach(b=>b.onclick=()=>{const box=body.querySelector(`[data-keys="${b.dataset.addkey}"]`);box.insertAdjacentHTML('beforeend',keyRow(b.dataset.addkey,'',box.children.length,box.dataset.ph));box.lastElementChild.querySelector('input').focus()});
-  if(!body._kd){body._kd=1;body.addEventListener('click',e=>{const b=e.target.closest('[data-delkey]');if(!b)return;const row=b.closest('.keyrow'),box=row.parentElement;if(box.children.length>1)row.remove();else row.querySelector('input').value='';box.querySelectorAll('.keyn').forEach((n,i)=>n.textContent=i+1)})}
+  if(!body._kd){body._kd=1;body.addEventListener('click',e=>{const b=e.target.closest('[data-delkey]');if(!b)return;const row=b.closest('.keyrow'),box=row.parentElement;if(box.children.length>1)row.remove();else row.querySelector('input').value='';box.querySelectorAll('.keyn').forEach((n,i)=>n.textContent=i+1);toast(body._save())})}
   /* ทดสอบผู้ให้บริการเดียว: ทุก key ของเจ้านั้น ทีละ key */
   body.querySelectorAll('[data-testkey]').forEach(b=>b.onclick=async()=>{const p=b.dataset.testkey;read();saveAI();
     if(p==='custom'&&!(AIP.custom.url&&AIP.custom.model)){renderAISet();pstat(p,'ใส่ URL และชื่อโมเดลก่อน','err');return}

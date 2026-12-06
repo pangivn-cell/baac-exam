@@ -632,7 +632,7 @@ function render(){
   if(R.status==='pscload'){el.innerHTML=`<div class="state"><div class="spin" aria-hidden="true"></div><p><b>กำลังโหลดข้อมูลผลิตภัณฑ์</b></p></div>`;return}
   if(R.status==='loading'){el.innerHTML=`<div class="state"><div class="spin" aria-hidden="true"></div><p><b>กำลังให้ AI สร้างโจทย์ใหม่ ระดับ ${R.level}</b></p><p class="src" id="genp">ใช้เวลาประมาณครึ่งนาทีถึงหนึ่งนาที</p><button class="ghost" id="cancelgen">ยกเลิก</button></div>`;document.getElementById('cancelgen').onclick=()=>{genCtl&&genCtl.abort();R.status='error';R.err='ยกเลิกแล้ว กดสร้างชุดใหม่เมื่อพร้อม';render()};return}
   if(R.status==='idle'){el.innerHTML=`<div class="state"><p><b>พร้อมสร้างโจทย์ชุดใหม่ ระดับ ${R.level}</b></p><p class="src">AI จะสร้างโจทย์ ${P.count} ข้อตามระดับของคุณ ใช้ ${AINAME[activeAI()]||'AI'} จากบัญชีของคุณ</p><button class="primary" id="go">สร้างโจทย์</button></div>`;document.getElementById('go').onclick=()=>start(true);return}
-  if(R.status==='needai'){el.innerHTML=`<div class="state"><p><b>${aiReady?'วิชานี้ต้องใช้ AI สร้างโจทย์':'กำลังเชื่อมต่อ AI...'}</b></p><p class="src">${aiReady?(inViewer?'หน้านี้ยังใช้ Claude ไม่ได้ ลองกดอีกครั้งแล้วกดอนุญาต ส่วนอีก '+SUBJ.filter(s=>!s.ai).length+' วิชาระบบสร้างโจทย์เองได้':'ใส่ API key ของ Gemini หรือ OpenAI ในเมนู ตั้งค่า AI ด้านซ้ายก่อน ส่วนอีก '+SUBJ.filter(s=>!s.ai).length+' วิชาระบบสร้างโจทย์เองได้โดยไม่ต้องใช้ AI'):''}</p>${aiReady?'<button class="primary" id="retry">ลองอีกครั้ง</button>':''}</div>`;const r=document.getElementById('retry');if(r)r.onclick=()=>{if(!inViewer&&!activeAI()){const d=document.getElementById('aiset');d.open=true;d.scrollIntoView({block:'nearest'});return}start(true)};return}
+  if(R.status==='needai'){el.innerHTML=`<div class="state"><p><b>${aiReady?'วิชานี้ต้องใช้ AI สร้างโจทย์':'กำลังเชื่อมต่อ AI...'}</b></p><p class="src">${aiReady?(inViewer?'หน้านี้ยังใช้ Claude ไม่ได้ ลองกดอีกครั้งแล้วกดอนุญาต ส่วนอีก '+SUBJ.filter(s=>!s.ai).length+' วิชาระบบสร้างโจทย์เองได้':'ใส่ API key ของ Gemini หรือ OpenAI ในเมนู ตั้งค่า AI ด้านซ้ายก่อน ส่วนอีก '+SUBJ.filter(s=>!s.ai).length+' วิชาระบบสร้างโจทย์เองได้โดยไม่ต้องใช้ AI'):''}</p>${aiReady?(!inViewer&&!activeAI()?`<button class="primary" id="retry">🔑 เพิ่ม API Key</button>${ME?'':'<p class="src">ต้องเข้าสู่ระบบก่อน เพราะ key ผูกกับบัญชีของคุณ</p>'}`:'<button class="primary" id="retry">ลองอีกครั้ง</button>'):''}</div>`;const r=document.getElementById('retry');if(r)r.onclick=()=>{if(!inViewer&&!activeAI()){needKeyFlow();return}start(true)};return}
   /* วิชาผลิตภัณฑ์ ธ.ก.ส.: เข้าสู่ระบบ Product Catalog (เก็บ token ของผู้ใช้) แล้วเริ่มชุดทันที */
   /* ยังไม่ได้เข้าสู่ระบบเว็บนี้: ทางง่ายสุดคือเข้าสู่ระบบด้วย Google แล้วอ่านคลังกลางที่แอดมินอัปเดตไว้ ไม่ต้องใช้ token ของตัวเอง */
   if(R.status==='error'&&(R.code==='psc_login'||R.code==='psc_token')){const me=typeof ME!=='undefined'&&ME;
@@ -770,6 +770,24 @@ function setView(v){
 }
 const head=(t,d)=>{for(const id of ['subparts','subjacts']){const sp=document.getElementById(id);if(sp)sp.remove()}document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d||''};
 /* หน้า ตั้งค่า AI: ย้ายจากแถบเมนูซ้ายมาเป็นหน้าปกติ เพราะตัวเลือกเยอะ */
+/* ไปหน้าใส่ key: เลื่อนไปที่การ์ด Gemini กะพริบกรอบ แล้ววางเคอร์เซอร์ที่ช่อง key */
+function openKeyPage(){setView('aiset');setTimeout(()=>{const k=document.querySelector('[data-keys="gemini"] input'),c=k&&k.closest('.pcard');
+  if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('pflash');setTimeout(()=>c.classList.remove('pflash'),2600)}if(k)k.focus({preventScroll:true})},80)}
+/* ปุ่ม เพิ่ม API Key: ยังไม่ได้เข้าสู่ระบบ → เข้าสู่ระบบก่อน (key ผูกกับบัญชี) แล้ว afterLoginGo พาไปต่อ · จำไว้ใน sessionStorage เพราะเปลี่ยนบัญชีแล้วหน้าเว็บโหลดใหม่ */
+const AFTER_LOGIN='exam-after-login';
+async function needKeyFlow(){
+  if(ME){openKeyPage();return}
+  try{sessionStorage.setItem(AFTER_LOGIN,JSON.stringify({to:'aiset',at:Date.now()}))}catch(e){}
+  const ok=await loginDialog();
+  if(!ok&&!ME)try{sessionStorage.removeItem(AFTER_LOGIN)}catch(e){}
+}
+/* เรียกหลังเข้าสู่ระบบและดึงตั้งค่า AI ของบัญชีแล้ว: บัญชีมี key อยู่แล้ว → กลับไปสร้างโจทย์วิชาเดิม · ยังไม่มี → เปิดหน้าใส่ key Gemini */
+function afterLoginGo(){
+  let x=null;try{x=JSON.parse(sessionStorage.getItem(AFTER_LOGIN)||'null');sessionStorage.removeItem(AFTER_LOGIN)}catch(e){}
+  if(!x||!ME||Date.now()-x.at>15*60000)return;
+  if(activeAI()){toast(`บัญชีนี้มี key ${AINAME[activeAI()]} อยู่แล้ว กำลังสร้างโจทย์ให้`);setView('practice');if(typeof R!=='undefined'&&R&&(R.status==='needai'||R.status==='idle'))start(true)}
+  else{toast('เข้าสู่ระบบแล้ว ใส่ key ของ Gemini แล้วกด 💾 บันทึก');openKeyPage()}
+}
 function renderAISetView(){
   if(VIEW!=='aiset')return;
   head('ตั้งค่า AI','เลือกผู้ให้บริการ AI ใส่ key และตั้ง AI สำหรับประมวลผลไฟล์ · ค่าที่ตั้งผูกกับบัญชีของคุณ');
